@@ -61,6 +61,9 @@ def load_catalogs():
             "gridFromToc": c.get("gridFromToc", True),
             "theme": c.get("theme") or c.get("name") or c["id"],
             "materials": c.get("materials") or "Food-grade materials",
+            # group drives the homepage rail rows; a deck without one still gets
+            # a home instead of a row of its own.
+            "group": c.get("group") or "Catalogues",
         })
     return out
 
@@ -791,6 +794,87 @@ def write_home_index(cats_built):
     print("home index block rewritten:", sum(len(p) for _, p in cats_built), "section links")
 
 
+RAIL_COPY = {
+    "Kitchen & Prep": "Utensils, knives, prep tools",
+    "Bake & Freeze": "Bakeware, pastry, ice & frozen desserts",
+    "Table & Drink": "Serveware, drinkware, tea & coffee",
+    "Home & Storage": "Storage, cleaning, household",
+    "Beauty & Care": "Personal care & beauty devices",
+    "Kids, Pets & Outdoor": "Kids, pets, grill & picnic",
+    "Legacy Catalogues": "The four original decks",
+}
+
+
+def write_home_rail(cats_built):
+    """Rewrite the homepage catalogue rail: one spine row per catalogue group.
+
+    Every deck gets an A4 page card. The rows follow catalogs.json, so a group
+    appears where its first deck appears and the legacy decks stay last - the
+    order is data, not something this function invents.
+    """
+    page_counts = {}
+    for cat, _ in cats_built:
+        try:
+            m = json.loads((ROOT / "assets" / "pages" / cat["id"] / "meta.json")
+                           .read_text(encoding="utf-8"))
+            p = m.get("pages", 0)
+            page_counts[cat["id"]] = p if isinstance(p, int) else len(p)
+        except Exception:
+            page_counts[cat["id"]] = 0
+
+    order, groups = [], {}
+    for cat, _ in cats_built:
+        g = cat.get("group") or "Catalogues"
+        if g not in groups:
+            groups[g] = []
+            order.append(g)
+        groups[g].append(cat)
+
+    nodes = []
+    for g in order:
+        cards = []
+        for cat in groups[g]:
+            cid = cat["id"]
+            name = esc(cat["name"])
+            # Decks whose first page is a portrait A4 cover are shown as that
+            # page - the square crop decapitates their title panel.
+            if (ROOT / "assets" / "covers" / (cid + "-a4.jpg")).exists():
+                img = ('<img class="uc-page" src="assets/covers/%s-a4.jpg" '
+                       'alt="%s catalogue cover" loading="lazy" decoding="async">'
+                       % (cid, name))
+            else:
+                img = ('<img src="assets/covers/%s-400.jpg" '
+                       'srcset="assets/covers/%s-400.jpg 400w, assets/covers/%s.jpg 640w" '
+                       'sizes="(max-width: 560px) 46vw, 232px" alt="%s catalogue cover" '
+                       'width="400" height="400" loading="lazy" decoding="async">'
+                       % (cid, cid, cid, name))
+            cards.append(
+                '<a class="uc-card" href="/catalog/%s/" data-cat="%s">'
+                '<span class="uc-cover">%s</span>'
+                '<span class="uc-txt"><span class="uc-name">%s</span>'
+                '<span class="uc-meta">%d pages</span></span></a>'
+                % (cid, cid, img, name, page_counts.get(cid, 0)))
+        nodes.append(
+            '<div class="uc-node"><div class="uc-label">'
+            '<span class="uc-dot" aria-hidden="true"></span>'
+            '<h3>%s</h3><p>%s</p></div>'
+            '<div class="uc-cards">%s</div></div>'
+            % (esc(g), esc(RAIL_COPY.get(g, "%d catalogues" % len(groups[g]))),
+               "".join(cards)))
+
+    block = ("<!-- RAIL:BEGIN -->\n<div class=\"uc-rail\">\n"
+             + "\n".join(nodes) + "\n</div>\n<!-- RAIL:END -->")
+    path = ROOT / "index.html"
+    html = path.read_text(encoding="utf-8")
+    if "<!-- RAIL:BEGIN -->" not in html:
+        print("rail markers missing in index.html - skipped")
+        return
+    path.write_text(re.sub(r"<!-- RAIL:BEGIN -->.*?<!-- RAIL:END -->", block, html, flags=re.S),
+                    encoding="utf-8")
+    print("home rail rewritten: %d catalogues in %d rows"
+          % (sum(len(v) for v in groups.values()), len(order)))
+
+
 def write_item_report(rows):
     """catalog/item-review.md — a short human-checkable list per catalog."""
     out = ["# Search-index pairing review",
@@ -904,6 +988,7 @@ def main():
         print("hub written: catalog/%s/index.html (%d sections)" % (cat["id"], len(cat_pages)))
 
     write_home_index(cats_built)
+    write_home_rail(cats_built)
 
     urls = []
     for u, cf, pr in SITEMAP_STATIC:

@@ -135,6 +135,16 @@ for cat in CATALOGS:
     out.write_bytes(pix.tobytes("jpeg", jpg_quality=P1_Q))
     print(f"{cat['id']:8s} page1 -> {out.name} {out.stat().st_size//1024} KB "
           f"({pix.width}x{pix.height})")
+    # A portrait first page is an A4 cover in its own right - the square card
+    # crop throws away the title panel on these. Keep a web-sized copy of the
+    # whole page so the homepage can show the real cover instead of a crop.
+    if pix.height > pix.width * 1.2:
+        im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        w = 560
+        im = im.resize((w, int(round(im.height * w / im.width))), Image.LANCZOS)
+        a4 = OUT / (cat["id"] + "-a4.jpg")
+        im.save(a4, "JPEG", quality=80, optimize=True, progressive=True)
+        print(f"{cat['id']:8s} a4 cover -> {a4.name} {a4.stat().st_size//1024} KB")
     doc.close()
 
 # assets/covers/{id}-400.jpg - the smaller candidate the homepage card and the

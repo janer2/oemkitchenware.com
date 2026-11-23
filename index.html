@@ -136,27 +136,10 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .hero { text-align: center; padding: 56px 24px 34px; max-width: 760px; margin: 0 auto; }
 .hero h1 { font-size: clamp(1.8rem, 3.4vw, 2.3rem); font-weight: 700; color: #1a1a2e; margin: 0 auto 14px; letter-spacing: -.02em; line-height: 1.18; max-width: 20ch; text-wrap: balance; }
 .hero p { font-size: 1rem; color: #5a5a5a; line-height: 1.75; max-width: 62ch; margin: 0 auto; text-wrap: pretty; }
-.catalog-grid { max-width: 1280px; margin: 0 auto; padding: 8px 24px 60px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px; }
-.catalog-grid.grouped { display: block; }
-.cat-group { margin-bottom: 6px; }
-.cat-group-count { font-size: .7rem; font-weight: 600; color: #a09a90; letter-spacing: .04em; margin-left: 10px; }
-.cat-group-title { font-size: .82rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
-  color: #8a8a8a; margin: 34px 0 14px; padding-bottom: 9px; border-bottom: 1px solid #ececec; }
-.cat-group:first-child .cat-group-title { margin-top: 6px; }
-.cat-group-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 22px; }
-.cat-pills { position: sticky; top: 56px; z-index: 6; display: flex; gap: 8px; overflow-x: auto;
-  padding: 12px 0 10px; margin: 6px 0 4px; background: #fff; border-bottom: 1px solid #eee; }
-.cat-pills a { flex: 0 0 auto; font-size: .78rem; font-weight: 600; color: #444;
-  background: #f5f3ef; border: 1px solid #e7e3da; border-radius: 999px; padding: 7px 13px;
-  text-decoration: none; white-space: nowrap; }
-.cat-pills a:hover { color: #1a1a2e; border-color: #cfc8ba; background: #efece5; }
-.cat-pills a b { font-weight: 700; color: #b0642a; margin-left: 5px; }
-
-/* ===== What are you making? — buyer-scenario rail =====
-   The catalogue grid answers "which PDF", not "what am I making". A buyer who
-   is sourcing for a bakery or a kids range has to translate that into our deck
-   names first. Four scenario nodes on one vertical spine, each pointing at the
-   catalogues and printed sections for that use. */
+/* ===== Catalogue rail =====
+   One spine, one row per catalogue group. The rail replaced the tile grid and
+   the sticky group pills: the rows already say which group is which, and every
+   deck on the site gets its own A4 page card instead of a thumbnail in a bento. */
 .use-cases { max-width: 1280px; margin: 0 auto; padding: 30px 24px 64px; }
 .uc-head { max-width: 620px; margin: 0 0 38px; }
 .uc-eyebrow { display: inline-block; font-size: .7rem; font-weight: 700; letter-spacing: .18em;
@@ -168,11 +151,11 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .uc-rail { position: relative; }
 /* One segment per node so the spine starts at the first dot and stops at the
    last one, instead of running on past the final card row. */
-.uc-node { position: relative; display: grid; grid-template-columns: 208px minmax(0, 1fr);
-  gap: 22px 34px; align-items: start; padding-bottom: 46px; }
+.uc-node { position: relative; display: grid; grid-template-columns: 190px minmax(0, 1fr);
+  gap: 22px 34px; align-items: start; padding-bottom: 34px; border-bottom: 1px solid #f2ede3; }
 .uc-node::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: #e3ded3; }
 .uc-node:first-child::before { top: 15px; }
-.uc-node:last-child { padding-bottom: 0; }
+.uc-node:last-child { padding-bottom: 0; border-bottom: none; }
 .uc-node:last-child::before { bottom: auto; height: 15px; }
 .uc-label { position: relative; padding-left: 27px; padding-top: 2px; }
 .uc-label h3 { font-size: 1rem; font-weight: 700; color: #1a1a2e; letter-spacing: -.01em; margin-bottom: 5px; }
@@ -181,42 +164,36 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
   background: #1a1a2e; box-shadow: 0 0 0 4px #fff; transition: background .2s ease; }
 .uc-node:hover .uc-dot { background: #b0642a; }
 
-.uc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 18px; }
-.uc-card { display: flex; flex-direction: column; background: #fff; border: 1px solid #ece8e0;
-  border-radius: 13px; overflow: hidden; text-decoration: none;
+/* Every card is one A4 page (210 x 297): the cover photo is the top block, the
+   caption sits in the page's own bottom margin. Fixed 232 px wide so a row of
+   four still fits beside the label column and all rows share one paper size. */
+.uc-cards { display: grid; grid-template-columns: repeat(auto-fill, 232px); gap: 30px 20px; }
+.uc-card { display: flex; flex-direction: column; width: 100%; aspect-ratio: 210 / 297;
+  background: #fff; border: 1px solid #e9e4da; border-radius: 6px; overflow: hidden;
+  text-decoration: none; box-shadow: 0 1px 2px rgba(26,26,46,.05);
   transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
-.uc-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(26,26,46,.11); border-color: #ddd6c7; }
-.uc-cover { display: block; width: 100%; aspect-ratio: 1/1; overflow: hidden; background: #f2efe9; }
+.uc-card:hover { transform: translateY(-5px); box-shadow: 0 16px 32px rgba(26,26,46,.14); border-color: #d6cfbe; }
+.uc-cover { display: block; width: 100%; flex: 1 1 auto; min-height: 0; overflow: hidden; background: #f2efe9; }
 .uc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.uc-txt { display: block; padding: 13px 15px 15px; }
-.uc-name { display: block; font-size: .93rem; font-weight: 700; color: #1a1a2e; letter-spacing: -.01em; }
-.uc-meta { display: block; margin-top: 4px; font-size: .75rem; color: #8f887b; line-height: 1.5; }
-
-.uc-more { display: flex; flex-direction: column; align-self: start; background: #faf8f4;
-  border: 1px solid #ece8e0; border-radius: 13px; padding: 16px 17px; }
-.uc-more h4 { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
-  color: #a49c8c; margin-bottom: 8px; }
-.uc-more ul { list-style: none; margin: 0; padding: 0; }
-.uc-more li { border-bottom: 1px solid #efeade; }
-.uc-more li:last-child { border-bottom: none; }
-.uc-more a { display: block; padding: 9px 0; font-size: .83rem; color: #1a1a2e; text-decoration: none; }
-.uc-more a:hover { color: #b0642a; }
-.uc-more a.uc-more-all { margin-top: 12px; padding: 12px 0 0; border-top: 1px solid #e6e0d2;
-  font-size: .76rem; font-weight: 700; color: #b0642a; }
-.uc-more a.uc-more-all:hover { color: #1a1a2e; }
+.uc-cover img.uc-page { object-position: center top; }
+.uc-txt { flex: 0 0 64px; display: flex; flex-direction: column; min-height: 0;
+  background: #fbf9f5; border-top: 1px solid #f0ebe1; padding: 8px 11px 9px; }
+.uc-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: .82rem; font-weight: 700; color: #1a1a2e; line-height: 1.28; letter-spacing: -.01em; }
+.uc-meta { display: block; margin-top: auto; font-size: .68rem; color: #9a9384; letter-spacing: .04em; }
 
 @media (max-width: 900px) {
-  .uc-rail::before, .uc-dot { display: none; }
+  .uc-dot { display: none; }
+  .uc-node::before { display: none; }
   .uc-node { grid-template-columns: 1fr; gap: 16px; padding-bottom: 38px; }
   .uc-label { padding-left: 0; }
   .uc-head { margin-bottom: 30px; }
 }
 @media (max-width: 560px) {
   .use-cases { padding: 22px 18px 48px; }
-  .uc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .uc-more { grid-column: 1 / -1; }
-  .uc-txt { padding: 11px 12px 13px; }
-  .uc-name { font-size: .86rem; }
+  .uc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
+  .uc-txt { padding: 9px 10px 11px; }
+  .uc-name { font-size: .8rem; }
 }
 details.hi-col { background: #faf9f7; border: 1px solid #ece8e0; border-radius: 10px; padding: 0; }
 details.hi-col summary { list-style: none; cursor: pointer; display: flex; align-items: baseline;
@@ -227,20 +204,7 @@ details.hi-col .hi-meta { font-size: .74rem; color: #9a938a; white-space: nowrap
 details.hi-col[open] summary { border-bottom: 1px solid #ece8e0; }
 details.hi-col ul { padding: 10px 16px 4px; margin: 0; }
 details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display: block; }
-@media (max-width: 560px) { .cat-group-row { grid-template-columns: repeat(2, 1fr); gap: 14px; } }
-.catalog-card {
-  background: #fff; border-radius: 14px; overflow: hidden; cursor: pointer;
-  border: 1px solid #eee; transition: transform .25s ease, box-shadow .25s ease; position: relative;
-}
-.catalog-card:hover { transform: translateY(-6px); box-shadow: 0 14px 34px rgba(0,0,0,.1); }
-.catalog-card .card-cover { width: 100%; aspect-ratio: 1/1; background: #f5f4f0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.catalog-card .card-cover canvas, .catalog-card .card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.catalog-card .card-cover .placeholder { color: #bbb; font-size: .9rem; padding: 20px; text-align: center; }
-.catalog-card .card-cover .loading-spin { width: 30px; height: 30px; border: 3px solid #e6e3dc; border-top-color: #1a1a2e; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.catalog-card .card-info { padding: 18px 16px; }
-.catalog-card .card-info h3 { font-size: 1rem; font-weight: 600; color: #1a1a2e; margin-bottom: 4px; }
-.catalog-card .card-info .sub { font-size: .8rem; color: #999; }
 
 /* ===== Full catalogue index (plain HTML, generated into the markers above) =====
    The cards are drawn by JS, so this block is what a crawler actually reads. */
@@ -467,7 +431,7 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
 .send-alt { display: block; color: #8a6d2f; font-weight: 400; }
 
 /* ===== Keyboard & motion preferences ===== */
-.catalog-card:focus-visible, .nd-item:focus-visible,
+.nd-item:focus-visible, .uc-card:focus-visible,
 .main-nav a:focus-visible, .hi-col a:focus-visible {
   outline: 2px solid #8a6d2f; outline-offset: 3px; border-radius: 12px;
 }
@@ -476,7 +440,7 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .catalog-card, .value-card { transition: none; }
+  .uc-card, .value-card { transition: none; }
 }
 
 /* ===== Mobile ===== */
@@ -487,7 +451,6 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
   .main-nav a { font-size: .85rem; padding: 6px 12px; }
   .search-wrap { grid-column: 2; grid-row: 1; width: 170px; margin: 0; }
   .hero h1 { font-size: 1.7rem; }
-  .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding: 0 14px 40px; }
   .reader-header { padding: 8px 12px; gap: 8px; }
   .toc-sidebar { width: 180px; }
   .contact-fab { right: 16px; bottom: 16px; width: 48px; height: 48px; }
@@ -501,7 +464,6 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
   .site-header { gap: 18px; padding: 12px 20px; }
   .main-nav a { padding: 8px 12px; }
   .search-wrap { width: 190px; }
-  .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); padding: 8px 20px 50px; }
   .hero h1 { font-size: 2rem; }
   .customize-section h2, .about-section h2 { font-size: 1.35rem; }
 }
@@ -517,9 +479,6 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
   .hero { padding: 34px 16px 28px; }
   .hero h1 { font-size: 1.35rem; letter-spacing: 0; }
   .hero p { font-size: .92rem; }
-  .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 12px; padding: 6px 12px 40px; }
-  .catalog-card .card-info { padding: 12px 10px; }
-  .catalog-card .card-info h3 { font-size: .88rem; }
   .stats-band { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: -14px; padding: 0 12px; }
   .stat-card { padding: 16px 6px; }
   .stat-card .stat-num { font-size: 1.35rem; }
@@ -563,124 +522,23 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
   <!-- ===== What are you making? ===== -->
   <section class="use-cases" aria-labelledby="ucTitle">
     <div class="uc-head">
-      <span class="uc-eyebrow">Start here</span>
-      <h2 id="ucTitle">What are you making?</h2>
-      <p>Pick the end product instead of the deck name. Each line opens the catalogue for that range, plus the printed sections a buyer usually asks for first.</p>
+      <span class="uc-eyebrow">Catalogues</span>
+      <h2 id="ucTitle">All 18 catalogues, one row per range</h2>
+      <p>Fourteen category decks and the four original catalogues, grouped the way we print them. Every cover is an A4 page and opens the flip-book; the index further down lists the printed sections inside each one.</p>
     </div>
-    <div class="uc-rail">
-
-      <div class="uc-node">
-        <div class="uc-label"><span class="uc-dot" aria-hidden="true"></span>
-          <h3>Baking &amp; pastry</h3>
-          <p>Bakeware, sourdough, frozen desserts</p>
-        </div>
-        <div class="uc-cards">
-          <a class="uc-card" href="/catalog/baking-tools/" data-cat="baking-tools">
-            <span class="uc-cover"><img src="assets/covers/baking-tools-400.jpg" srcset="assets/covers/baking-tools-400.jpg 400w, assets/covers/baking-tools.jpg 640w" sizes="(max-width: 560px) 44vw, (max-width: 900px) 30vw, 300px" alt="Baking Tools catalogue cover" width="720" height="720" loading="lazy" decoding="async"></span>
-            <span class="uc-txt"><span class="uc-name">Baking Tools</span><span class="uc-meta">50 pages &middot; bakeware, pastry, sourdough</span></span>
-          </a>
-          <a class="uc-card" href="/catalog/ice-cream-ice-tools/" data-cat="ice-cream-ice-tools">
-            <span class="uc-cover"><img src="assets/covers/ice-cream-ice-tools-400.jpg" srcset="assets/covers/ice-cream-ice-tools-400.jpg 400w, assets/covers/ice-cream-ice-tools.jpg 640w" sizes="(max-width: 560px) 44vw, (max-width: 900px) 30vw, 300px" alt="Ice Cream &amp; Ice Tools catalogue cover" width="720" height="720" loading="lazy" decoding="async"></span>
-            <span class="uc-txt"><span class="uc-name">Ice Cream &amp; Ice Tools</span><span class="uc-meta">22 pages &middot; moulds, scoops, bar tools</span></span>
-          </a>
-          <div class="uc-more">
-            <h4>Also in this range</h4>
-            <ul>
-              <li><a href="/catalog/kitchen-tools/baking-and-pastry/">Baking &amp; pastry tools</a></li>
-              <li><a href="/catalog/kitchen/sourdough-starter-kit/">Sourdough starter kits</a></li>
-              <li><a href="/catalog/kitchen/cookie-cutter/">Cookie cutters</a></li>
-              <li><a href="/catalog/kitchen/ice-cream-tool/">Ice cream tools</a></li>
-            </ul>
-            <a class="uc-more-all" href="/catalog/baking-tools/">Open catalogue page &rarr;</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="uc-node">
-        <div class="uc-label"><span class="uc-dot" aria-hidden="true"></span>
-          <h3>Kids &amp; baby</h3>
-          <p>Feeding, suction tableware, bibs</p>
-        </div>
-        <div class="uc-cards">
-          <a class="uc-card" href="/catalog/kids-tableware/" data-cat="kids-tableware">
-            <span class="uc-cover"><img src="assets/covers/kids-tableware-400.jpg" srcset="assets/covers/kids-tableware-400.jpg 400w, assets/covers/kids-tableware.jpg 640w" sizes="(max-width: 560px) 44vw, (max-width: 900px) 30vw, 300px" alt="Kids Tableware catalogue cover" width="720" height="720" loading="lazy" decoding="async"></span>
-            <span class="uc-txt"><span class="uc-name">Kids Tableware</span><span class="uc-meta">31 pages &middot; plates, bowls, drinkware</span></span>
-          </a>
-          <a class="uc-card" href="/catalog/baby/" data-cat="baby">
-            <span class="uc-cover"><img src="assets/covers/baby-400.jpg" srcset="assets/covers/baby-400.jpg 400w, assets/covers/baby.jpg 640w" sizes="(max-width: 560px) 44vw, (max-width: 900px) 30vw, 300px" alt="Baby Care catalogue cover" width="720" height="720" loading="lazy" decoding="async"></span>
-            <span class="uc-txt"><span class="uc-name">Baby Care</span><span class="uc-meta">22 pages &middot; feeding sets, bibs, placemats</span></span>
-          </a>
-          <div class="uc-more">
-            <h4>Also in this range</h4>
-            <ul>
-              <li><a href="/catalog/kids-tableware/kids-and-baby/">Kids &amp; baby tableware</a></li>
-              <li><a href="/catalog/baby/baby-bib/">Silicone bibs</a></li>
-              <li><a href="/catalog/baby/feeding-set/">Feeding sets</a></li>
-              <li><a href="/catalog/baby/silicone-placemat/">Silicone placemats</a></li>
-            </ul>
-            <a class="uc-more-all" href="/catalog/kids-tableware/">Open catalogue page &rarr;</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="uc-node">
-        <div class="uc-label"><span class="uc-dot" aria-hidden="true"></span>
-          <h3>Outdoor &amp; BBQ</h3>
-          <p>Grill, picnic and travel drinkware</p>
-        </div>
-        <div class="uc-cards">
-          <a class="uc-card" href="/catalog/outdoor-bbq/" data-cat="outdoor-bbq">
-            <span class="uc-cover"><img src="assets/covers/outdoor-bbq-400.jpg" srcset="assets/covers/outdoor-bbq-400.jpg 400w, assets/covers/outdoor-bbq.jpg 640w" sizes="(max-width: 560px) 44vw, (max-width: 900px) 30vw, 300px" alt="Outdoor &amp; BBQ catalogue cover" width="720" height="720" loading="lazy" decoding="async"></span>
-            <span class="uc-txt"><span class="uc-name">Outdoor &amp; BBQ</span><span class="uc-meta">15 pages &middot; grill tools, picnic accessories</span></span>
-          </a>
-          <a class="uc-card" href="/catalog/drinkware-bottles/" data-cat="drinkware-bottles">
-            <span class="uc-cover"><img src="assets/covers/drinkware-bottles-400.jpg" srcset="assets/covers/drinkware-bottles-400.jpg 400w, assets/covers/drinkware-bottles.jpg 640w" sizes="(max-width: 560px) 44vw, (max-width: 900px) 30vw, 300px" alt="Drinkware &amp; Bottles catalogue cover" width="720" height="720" loading="lazy" decoding="async"></span>
-            <span class="uc-txt"><span class="uc-name">Drinkware &amp; Bottles</span><span class="uc-meta">30 pages &middot; bottles, tumblers, cups</span></span>
-          </a>
-          <div class="uc-more">
-            <h4>Also in this range</h4>
-            <ul>
-              <li><a href="/catalog/kitchen/bbq-grill-accessories/">BBQ &amp; grill accessories</a></li>
-              <li><a href="/catalog/kitchen/collapsible-travel-cup/">Collapsible travel cups</a></li>
-              <li><a href="/catalog/kitchen/stainless-steel-tumbler/">Stainless steel tumblers</a></li>
-              <li><a href="/catalog/kitchen/collapsible-food-storage/">Collapsible food containers</a></li>
-            </ul>
-            <a class="uc-more-all" href="/catalog/outdoor-bbq/">Open catalogue page &rarr;</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="uc-node">
-        <div class="uc-label"><span class="uc-dot" aria-hidden="true"></span>
-          <h3>Storage &amp; organisation</h3>
-          <p>Pantry, fridge, countertop, household</p>
-        </div>
-        <div class="uc-cards">
-          <a class="uc-card" href="/catalog/kitchen-storage-organization/" data-cat="kitchen-storage-organization">
-            <span class="uc-cover"><img src="assets/covers/kitchen-storage-organization-400.jpg" srcset="assets/covers/kitchen-storage-organization-400.jpg 400w, assets/covers/kitchen-storage-organization.jpg 640w" sizes="(max-width: 560px) 44vw, (max-width: 900px) 30vw, 300px" alt="Kitchen Storage &amp; Organization catalogue cover" width="720" height="720" loading="lazy" decoding="async"></span>
-            <span class="uc-txt"><span class="uc-name">Kitchen Storage &amp; Organization</span><span class="uc-meta">66 pages &middot; containers, racks, pantry</span></span>
-          </a>
-          <a class="uc-card" href="/catalog/household-essentials/" data-cat="household-essentials">
-            <span class="uc-cover"><img src="assets/covers/household-essentials-400.jpg" srcset="assets/covers/household-essentials-400.jpg 400w, assets/covers/household-essentials.jpg 640w" sizes="(max-width: 560px) 44vw, (max-width: 900px) 30vw, 300px" alt="Household Essentials catalogue cover" width="720" height="720" loading="lazy" decoding="async"></span>
-            <span class="uc-txt"><span class="uc-name">Household Essentials</span><span class="uc-meta">43 pages &middot; everyday household items</span></span>
-          </a>
-          <div class="uc-more">
-            <h4>Also in this range</h4>
-            <ul>
-              <li><a href="/catalog/kitchen-storage-organization/storage-and-organisation/">Containers &amp; racks</a></li>
-              <li><a href="/catalog/kitchen/food-storage-container/">Food storage containers</a></li>
-              <li><a href="/catalog/kitchen/silicone-food-storage-bag/">Silicone storage bags</a></li>
-              <li><a href="/catalog/kitchen/snack-box/">Snack boxes</a></li>
-            </ul>
-            <a class="uc-more-all" href="/catalog/kitchen-storage-organization/">Open catalogue page &rarr;</a>
-          </div>
-        </div>
-      </div>
-
-    </div>
+    <!-- RAIL:BEGIN -->
+<div class="uc-rail">
+<div class="uc-node"><div class="uc-label"><span class="uc-dot" aria-hidden="true"></span><h3>Kitchen &amp; Prep</h3><p>Utensils, knives, prep tools</p></div><div class="uc-cards"><a class="uc-card" href="/catalog/kitchen-tools/" data-cat="kitchen-tools"><span class="uc-cover"><img src="assets/covers/kitchen-tools-400.jpg" srcset="assets/covers/kitchen-tools-400.jpg 400w, assets/covers/kitchen-tools.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Kitchen Tools catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Kitchen Tools</span><span class="uc-meta">65 pages</span></span></a><a class="uc-card" href="/catalog/knives-cutting-boards/" data-cat="knives-cutting-boards"><span class="uc-cover"><img src="assets/covers/knives-cutting-boards-400.jpg" srcset="assets/covers/knives-cutting-boards-400.jpg 400w, assets/covers/knives-cutting-boards.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Knives &amp; Cutting Boards catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Knives &amp; Cutting Boards</span><span class="uc-meta">30 pages</span></span></a></div></div>
+<div class="uc-node"><div class="uc-label"><span class="uc-dot" aria-hidden="true"></span><h3>Bake &amp; Freeze</h3><p>Bakeware, pastry, ice &amp; frozen desserts</p></div><div class="uc-cards"><a class="uc-card" href="/catalog/baking-tools/" data-cat="baking-tools"><span class="uc-cover"><img src="assets/covers/baking-tools-400.jpg" srcset="assets/covers/baking-tools-400.jpg 400w, assets/covers/baking-tools.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Baking Tools catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Baking Tools</span><span class="uc-meta">50 pages</span></span></a><a class="uc-card" href="/catalog/ice-cream-ice-tools/" data-cat="ice-cream-ice-tools"><span class="uc-cover"><img src="assets/covers/ice-cream-ice-tools-400.jpg" srcset="assets/covers/ice-cream-ice-tools-400.jpg 400w, assets/covers/ice-cream-ice-tools.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Ice Cream &amp; Ice Tools catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Ice Cream &amp; Ice Tools</span><span class="uc-meta">22 pages</span></span></a></div></div>
+<div class="uc-node"><div class="uc-label"><span class="uc-dot" aria-hidden="true"></span><h3>Table &amp; Drink</h3><p>Serveware, drinkware, tea &amp; coffee</p></div><div class="uc-cards"><a class="uc-card" href="/catalog/coffee-tea/" data-cat="coffee-tea"><span class="uc-cover"><img src="assets/covers/coffee-tea-400.jpg" srcset="assets/covers/coffee-tea-400.jpg 400w, assets/covers/coffee-tea.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Coffee &amp; Tea catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Coffee &amp; Tea</span><span class="uc-meta">21 pages</span></span></a><a class="uc-card" href="/catalog/drinkware-bottles/" data-cat="drinkware-bottles"><span class="uc-cover"><img src="assets/covers/drinkware-bottles-400.jpg" srcset="assets/covers/drinkware-bottles-400.jpg 400w, assets/covers/drinkware-bottles.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Drinkware &amp; Bottles catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Drinkware &amp; Bottles</span><span class="uc-meta">30 pages</span></span></a><a class="uc-card" href="/catalog/tableware/" data-cat="tableware"><span class="uc-cover"><img src="assets/covers/tableware-400.jpg" srcset="assets/covers/tableware-400.jpg 400w, assets/covers/tableware.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Tableware catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Tableware</span><span class="uc-meta">21 pages</span></span></a></div></div>
+<div class="uc-node"><div class="uc-label"><span class="uc-dot" aria-hidden="true"></span><h3>Home &amp; Storage</h3><p>Storage, cleaning, household</p></div><div class="uc-cards"><a class="uc-card" href="/catalog/kitchen-storage-organization/" data-cat="kitchen-storage-organization"><span class="uc-cover"><img src="assets/covers/kitchen-storage-organization-400.jpg" srcset="assets/covers/kitchen-storage-organization-400.jpg 400w, assets/covers/kitchen-storage-organization.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Kitchen Storage &amp; Organization catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Kitchen Storage &amp; Organization</span><span class="uc-meta">66 pages</span></span></a><a class="uc-card" href="/catalog/cleaning-supplies/" data-cat="cleaning-supplies"><span class="uc-cover"><img src="assets/covers/cleaning-supplies-400.jpg" srcset="assets/covers/cleaning-supplies-400.jpg 400w, assets/covers/cleaning-supplies.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Cleaning Supplies catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Cleaning Supplies</span><span class="uc-meta">15 pages</span></span></a><a class="uc-card" href="/catalog/household-essentials/" data-cat="household-essentials"><span class="uc-cover"><img src="assets/covers/household-essentials-400.jpg" srcset="assets/covers/household-essentials-400.jpg 400w, assets/covers/household-essentials.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Household Essentials catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Household Essentials</span><span class="uc-meta">43 pages</span></span></a></div></div>
+<div class="uc-node"><div class="uc-label"><span class="uc-dot" aria-hidden="true"></span><h3>Beauty &amp; Care</h3><p>Personal care &amp; beauty devices</p></div><div class="uc-cards"><a class="uc-card" href="/catalog/beauty-personal-care/" data-cat="beauty-personal-care"><span class="uc-cover"><img src="assets/covers/beauty-personal-care-400.jpg" srcset="assets/covers/beauty-personal-care-400.jpg 400w, assets/covers/beauty-personal-care.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Beauty &amp; Personal Care catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Beauty &amp; Personal Care</span><span class="uc-meta">16 pages</span></span></a></div></div>
+<div class="uc-node"><div class="uc-label"><span class="uc-dot" aria-hidden="true"></span><h3>Kids, Pets &amp; Outdoor</h3><p>Kids, pets, grill &amp; picnic</p></div><div class="uc-cards"><a class="uc-card" href="/catalog/kids-tableware/" data-cat="kids-tableware"><span class="uc-cover"><img src="assets/covers/kids-tableware-400.jpg" srcset="assets/covers/kids-tableware-400.jpg 400w, assets/covers/kids-tableware.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Kids Tableware catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Kids Tableware</span><span class="uc-meta">31 pages</span></span></a><a class="uc-card" href="/catalog/pet-supplies/" data-cat="pet-supplies"><span class="uc-cover"><img src="assets/covers/pet-supplies-400.jpg" srcset="assets/covers/pet-supplies-400.jpg 400w, assets/covers/pet-supplies.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Pet Supplies catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Pet Supplies</span><span class="uc-meta">8 pages</span></span></a><a class="uc-card" href="/catalog/outdoor-bbq/" data-cat="outdoor-bbq"><span class="uc-cover"><img src="assets/covers/outdoor-bbq-400.jpg" srcset="assets/covers/outdoor-bbq-400.jpg 400w, assets/covers/outdoor-bbq.jpg 640w" sizes="(max-width: 560px) 46vw, 232px" alt="Outdoor &amp; BBQ catalogue cover" width="400" height="400" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Outdoor &amp; BBQ</span><span class="uc-meta">15 pages</span></span></a></div></div>
+<div class="uc-node"><div class="uc-label"><span class="uc-dot" aria-hidden="true"></span><h3>Legacy Catalogues</h3><p>The four original decks</p></div><div class="uc-cards"><a class="uc-card" href="/catalog/kitchen/" data-cat="kitchen"><span class="uc-cover"><img class="uc-page" src="assets/covers/kitchen-a4.jpg" alt="Kitchen Gadgets catalogue cover" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Kitchen Gadgets</span><span class="uc-meta">168 pages</span></span></a><a class="uc-card" href="/catalog/baby/" data-cat="baby"><span class="uc-cover"><img class="uc-page" src="assets/covers/baby-a4.jpg" alt="Baby Care catalogue cover" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Baby Care</span><span class="uc-meta">22 pages</span></span></a><a class="uc-card" href="/catalog/ladies/" data-cat="ladies"><span class="uc-cover"><img class="uc-page" src="assets/covers/ladies-a4.jpg" alt="Ladies' Appliances catalogue cover" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Ladies' Appliances</span><span class="uc-meta">24 pages</span></span></a><a class="uc-card" href="/catalog/balls/" data-cat="balls"><span class="uc-cover"><img class="uc-page" src="assets/covers/balls-a4.jpg" alt="Christmas Balls catalogue cover" loading="lazy" decoding="async"></span><span class="uc-txt"><span class="uc-name">Christmas Balls</span><span class="uc-meta">13 pages</span></span></a></div></div>
+</div>
+<!-- RAIL:END -->
   </section>
 
-  <div id="catalogGrid" class="catalog-grid"></div>
 
   <!-- INDEX:BEGIN -->
 <div class="home-index">
@@ -973,7 +831,6 @@ const $overlay=document.getElementById('readerOverlay'),$bookContainer=document.
   $btnPrev=document.getElementById('btnPrev'),$btnNext=document.getElementById('btnNext'),
   $btnClose=document.getElementById('btnClose'),$btnTocToggle=document.getElementById('btnTocToggle'),
   $tocSidebar=document.getElementById('tocSidebar'),$tocList=document.getElementById('tocList'),
-  $catalogGrid=document.getElementById('catalogGrid'),
   $searchInput=document.getElementById('searchInput'),$searchDropdown=document.getElementById('searchDropdown'),
   $readerSearchInput=document.getElementById('readerSearchInput'),$readerSearchDropdown=document.getElementById('readerSearchDropdown'),
   $tocSearchInput=document.getElementById('tocSearchInput'),$tocSearchDropdown=document.getElementById('tocSearchDropdown'),
@@ -986,7 +843,7 @@ const EMBEDDED=[{id:"ladies",name:"Ladies' Appliances",sub:"Personal Care & Beau
 
 async function init(){
   try{catalogs=await (await fetch('catalogs.json')).json()}catch(e){catalogs=EMBEDDED}
-  renderCatalogCards();bindEvents();handleDeepLink();
+  bindEvents();handleDeepLink();
 }
 function handleDeepLink(){
   try{
@@ -1020,53 +877,12 @@ function showView(name){
   document.getElementById('view'+name.charAt(0).toUpperCase()+name.slice(1)).classList.add('active');
   document.querySelectorAll('[data-view-link]').forEach(a=>a.classList.toggle('active',a.dataset.viewLink===name));
   window.scrollTo(0,0);
-  if(name==='catalog')renderCatalogCards();
 }
 
 //===== Homepage =====
-function renderCatalogCards(){
-  if(!catalogs.length){$catalogGrid.innerHTML='<p style="text-align:center;color:#999;padding:60px;">No catalogs found.</p>';return}
-  const card=(c,i)=>`<div class="catalog-card" data-index="${i}" role="button" tabindex="0"><div class="card-cover"><img class="cover-img" src="assets/covers/${esc(c.id)}.jpg" srcset="assets/covers/${esc(c.id)}-400.jpg 400w, assets/covers/${esc(c.id)}.jpg 640w" sizes="(max-width: 480px) 145px, (max-width: 768px) 160px, (max-width: 1024px) 230px, 290px" alt="${esc(c.name)} catalog cover" width="720" height="720" loading="${i===0?'eager':'lazy'}" fetchpriority="${i===0?'high':'auto'}" decoding="async" onerror="window.coverFallback(this,${i})"></div><div class="card-info"><h3>${esc(c.name)}</h3><div class="sub">${esc(c.sub)}</div><div class="meta">${c.pages ? c.pages + " pages" : ""}</div></div></div>`;
-
-  // Preserve the ordering of catalogs.json: a group appears where its first deck
-  // appears, so the running order of the catalogue stays intact.
-  const groups=[];
-  catalogs.forEach((c,i)=>{
-    const name=c.group||'Catalogues';
-    let g=groups.find(x=>x.name===name);
-    if(!g){g={name,items:[]};groups.push(g)}
-    g.items.push({c,i});
-  });
-
-  if(groups.length<2){
-    $catalogGrid.classList.remove('grouped');
-    $catalogGrid.innerHTML=catalogs.map(card).join('');
-    return;
-  }
-  const chips='<nav class="cat-pills" aria-label="Catalogue groups">'+groups.map(g=>
-    '<a href="#grp-'+esc(g.name).toLowerCase().replace(/[^a-z0-9]+/g,"-")+'">'+esc(g.name)+
-    '<b>'+g.items.length+'</b></a>').join('')+'</nav>';
-  const old=document.querySelector('.cat-pills'); if(old) old.remove();
-  $catalogGrid.insertAdjacentHTML('beforebegin',chips);
-  $catalogGrid.classList.add('grouped');
-  $catalogGrid.innerHTML=groups.map(g=>
-    '<div class="cat-group" id="grp-'+esc(g.name).toLowerCase().replace(/[^a-z0-9]+/g,"-")+'">'+'<h3 class="cat-group-title">'+esc(g.name)+'<span class="cat-group-count">'+g.items.length+' catalogues</span></h3>'+
-    '<div class="cat-group-row">'+g.items.map(x=>card(x.c,x.i)).join('')+'</div></div>'
-  ).join('');
-}
+// The catalogue rail is generated into index.html at build time, so there is no
+// client-side grid left to render - only the escape hatch for a missing cover.
 function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
-// Fallback if a static cover is ever missing: render page 1 from the PDF
-window.coverFallback=(el,i)=>{
-  if(el.dataset.tried)return;
-  el.dataset.tried='1';
-  const c=catalogs[i];if(!c)return;
-  const holder=el.parentElement;
-  holder.innerHTML='<div class="loading-spin"></div>';
-  ensureLibs().then(async()=>{
-    try{const pdf=await pdfjsLib.getDocument(c.pdf).promise;const vp=(await pdf.getPage(1)).getViewport({scale:.65});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await(await pdf.getPage(1)).render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;holder.innerHTML='';holder.appendChild(cv)}
-    catch(e){holder.innerHTML='<div class="placeholder">Cover unavailable</div>'}
-  });
-}
 
 //===== Inquiry delivery =====
 // One relay for both forms (the contact drawer and the About page). Web3Forms is
@@ -1150,8 +966,6 @@ function bindEvents(){
       if(canHover)openNavBox(); else navBox.classList.toggle('active');
     }else navBox.classList.remove('active');
   }));
-  $catalogGrid.addEventListener('click',e=>{const c=e.target.closest('.catalog-card');if(c)openReader(parseInt(c.dataset.index))});
-  $catalogGrid.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.catalog-card');if(c)openReader(parseInt(c.dataset.index))}});
   $btnClose.addEventListener('click',closeReader);
   $btnTocToggle.addEventListener('click',()=>{$tocSidebar.classList.toggle('hidden');$btnTocToggle.classList.toggle('active',!$tocSidebar.classList.contains('hidden'));
     // Opening the panel is the moment the auto-extracted contents are wanted.
