@@ -133,9 +133,34 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .view.active { display: block; }
 
 /* ===== Catalog View ===== */
-.hero { text-align: center; padding: 56px 24px 34px; max-width: 760px; margin: 0 auto; }
-.hero h1 { font-size: clamp(1.8rem, 3.4vw, 2.3rem); font-weight: 700; color: #1a1a2e; margin: 0 auto 14px; letter-spacing: -.02em; line-height: 1.18; max-width: 20ch; text-wrap: balance; }
-.hero p { font-size: 1rem; color: #5a5a5a; line-height: 1.75; max-width: 62ch; margin: 0 auto; text-wrap: pretty; }
+/* The hero carries two columns: the promise on the left, the proof on the
+   right. A centred text block left ~40% of a 1440 screen empty on both sides. */
+.hero { max-width: 1280px; margin: 0 auto; padding: 54px 24px 36px; text-align: left;
+  display: grid; grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 56px; align-items: center; }
+.hero-copy { max-width: 720px; }
+.hero-kicker { font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: #b0642a; margin-bottom: 14px; }
+.hero h1 { font-size: clamp(2rem, 3.2vw, 2.4rem); font-weight: 700; color: #1a1a2e;
+  margin: 0 0 16px; letter-spacing: -.02em; line-height: 1.14; text-wrap: balance; }
+.hero-lede { font-size: 1.05rem; color: #777; line-height: 1.62; max-width: 58ch; text-wrap: pretty; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.hero-btn { font-family: inherit; font-size: .93rem; font-weight: 600; letter-spacing: .01em;
+  border-radius: 10px; padding: 13px 22px; text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease; }
+.hero-btn--solid { background: #1a1a2e; color: #fff; }
+.hero-btn--solid:hover { background: #2b2b4a; transform: translateY(-2px); }
+.hero-btn--ghost { background: #fff; color: #1a1a2e; border-color: #ddd6c7; }
+.hero-btn--ghost:hover { color: #b0642a; border-color: #c9a87c; }
+
+.hero-facts { background: #faf8f4; border: 1px solid #ece8e0; border-radius: 16px; padding: 22px 26px; }
+.hero-facts .hf-row { display: flex; align-items: baseline; gap: 14px; padding: 13px 0;
+  border-bottom: 1px solid #efeade; }
+.hero-facts .hf-row:first-child { padding-top: 0; }
+.hero-facts .hf-row:last-child { padding-bottom: 0; border-bottom: none; }
+.hero-facts b { flex: 0 0 auto; min-width: 62px; font-size: 1.55rem; font-weight: 700;
+  color: #1a1a2e; letter-spacing: -.02em; line-height: 1.1; }
+.hero-facts span { font-size: .82rem; color: #8a8378; line-height: 1.45; }
 /* ===== Catalogue rail =====
    One spine, one row per catalogue group. The rail replaced the tile grid and
    the sticky group pills: the rows already say which group is which, and every
@@ -478,7 +503,7 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
   .search-dropdown { max-height: 260px; }
   .hero { padding: 34px 16px 28px; }
   .hero h1 { font-size: 1.35rem; letter-spacing: 0; }
-  .hero p { font-size: .92rem; }
+  .hero-lede { font-size: .95rem; }
   .stats-band { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: -14px; padding: 0 12px; }
   .stat-card { padding: 16px 6px; }
   .stat-card .stat-num { font-size: 1.35rem; }
@@ -490,6 +515,13 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
   .contact-fab { right: 12px; bottom: 12px; width: 46px; height: 46px; }
   .contact-block { grid-template-columns: 1fr; }
   .contact-fab svg { width: 20px; height: 20px; }
+}
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; gap: 26px; padding: 40px 24px 28px; }
+  .hero-copy { max-width: none; }
+  .hero-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; padding: 20px 22px; }
+  .hero-facts .hf-row { display: block; padding: 0; border-bottom: none; }
+  .hero-facts b { display: block; min-width: 0; font-size: 1.35rem; margin-bottom: 3px; }
 }
 </style>
 </head>
@@ -515,12 +547,25 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
 
 <!-- ===== Catalog View ===== -->
 <section id="viewCatalog" class="view active">
-  <div class="hero">
-    <h1>Kitchenware, Dinnerware, Baking &amp; Pastry Tools</h1>
-    <p>Yongli is a BSCI &amp; ISO 9001 certified OEM/ODM manufacturer in Huizhou, China, making food-grade silicone kitchenware, baby care, personal care and festive decoration products since 2010. Open any catalogue below as a searchable flip-book, or jump straight to a product range.</p>
+    <div class="hero">
+    <div class="hero-copy">
+      <p class="hero-kicker">OEM &amp; ODM &middot; Huizhou, China &middot; BSCI &amp; ISO 9001</p>
+      <h1>Kitchenware, Dinnerware, Baking &amp; Pastry Tools</h1>
+      <p class="hero-lede">Yongli has been making food-grade silicone kitchenware, baby care, personal care and festive decoration products since 2010. Every catalogue below is the printed deck - open one as a flip-book, or jump straight to a range.</p>
+      <div class="hero-actions">
+        <a class="hero-btn hero-btn--solid" href="#rail">Browse the catalogues</a>
+        <button class="hero-btn hero-btn--ghost" type="button" id="heroQuoteBtn">Send a drawing for a quote</button>
+      </div>
+    </div>
+    <aside class="hero-facts" aria-label="Company at a glance">
+      <div class="hf-row"><b>16</b><span>years of OEM / ODM, since 2010</span></div>
+      <div class="hf-row"><b>34</b><span>countries buying from us</span></div>
+      <div class="hf-row"><b>9</b><span>international certifications</span></div>
+      <div class="hf-row"><b>660</b><span>catalogue pages, all searchable</span></div>
+    </aside>
   </div>
   <!-- ===== Catalogue rail (generated: RAIL markers) ===== -->
-  <section class="use-cases" aria-labelledby="ucTitle">
+  <section class="use-cases" id="rail" aria-labelledby="ucTitle">
     <div class="uc-head">
       <span class="uc-eyebrow">Catalogues</span>
       <h2 id="ucTitle">All 18 catalogues, one row per range</h2>
@@ -1014,6 +1059,7 @@ function bindEvents(){
   $drawerClose.addEventListener('click',closeDrawer);
   $drawerOverlay.addEventListener('click',closeDrawer);
   document.getElementById('ctaContactBtn').addEventListener('click',openDrawer);
+  const _hq=document.getElementById('heroQuoteBtn'); if(_hq)_hq.addEventListener('click',openDrawer);
   $contactForm.addEventListener('submit',e=>{e.preventDefault();
     const n=document.getElementById('fName').value.trim(),em=document.getElementById('fEmail').value.trim(),
       ph=document.getElementById('fPhone').value.trim(),msg=document.getElementById('fMessage').value.trim();
