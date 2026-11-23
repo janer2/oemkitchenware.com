@@ -161,6 +161,19 @@ body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background
 .hero-facts b { flex: 0 0 auto; min-width: 62px; font-size: 1.55rem; font-weight: 700;
   color: #1a1a2e; letter-spacing: -.02em; line-height: 1.1; }
 .hero-facts span { font-size: .82rem; color: #8a8378; line-height: 1.45; }
+
+/* Audit marks under the hero. Each logo is cut from the certifications slide by
+   tools/gen_cert_logos.py; FDA and LFGB have no logo we may reproduce, so the
+   material marks stay as type. */
+.cert-band { max-width: 1280px; margin: 0 auto; padding: 0 24px 34px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 18px 46px; border-bottom: 1px solid #f1ece2; }
+.cert-band .cb-group { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 26px; }
+.cert-band .cb-label { font-size: .68rem; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: #a49c8c; }
+.cert-band img { display: block; height: 52px; width: auto; }
+.cert-band img.cb-word { height: 26px; }
+.cert-band .cb-marks { font-size: .84rem; font-weight: 600; color: #5f594e; letter-spacing: .04em; }
 /* ===== Catalogue rail =====
    One spine, one row per catalogue group. The rail replaced the tile grid and
    the sticky group pills: the rows already say which group is which, and every
@@ -563,6 +576,19 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
       <div class="hf-row"><b>9</b><span>international certifications</span></div>
       <div class="hf-row"><b>660</b><span>catalogue pages, all searchable</span></div>
     </aside>
+  </div>
+  <div class="cert-band">
+    <div class="cb-group">
+      <span class="cb-label">Audited by</span>
+      <img src="assets/certs/bsci.png" alt="BSCI audited" width="176" height="196">
+      <img src="assets/certs/iso-9001.png" alt="ISO 9001" width="214" height="214">
+      <img src="assets/certs/iso-13485.png" alt="ISO 13485" width="214" height="216">
+      <img class="cb-word" src="assets/certs/sedex.png" alt="Sedex" width="314" height="84">
+    </div>
+    <div class="cb-group">
+      <span class="cb-label">Material compliance</span>
+      <span class="cb-marks">FDA &middot; LFGB &middot; REACH &middot; RoHS</span>
+    </div>
   </div>
   <!-- ===== Catalogue rail (generated: RAIL markers) ===== -->
   <section class="use-cases" id="rail" aria-labelledby="ucTitle">
