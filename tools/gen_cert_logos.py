@@ -16,11 +16,13 @@ SRC = ROOT / "assets" / "customize" / "01-certifications.jpg"
 OUT = ROOT / "assets" / "certs"
 
 # Generous boxes around each mark; the trim below removes the white margin.
+# Boxes must clear the ring text as well as the mark: a tight box silently
+# slices "INITIATIVE" off BSCI and the "9001" line off the ISO marks.
 BOXES = {
-    "bsci": (222, 105, 340, 232),
-    "iso-9001": (365, 112, 505, 235),
-    "iso-13485": (498, 112, 632, 235),
-    "sedex": (630, 115, 830, 235),
+    "bsci": (240, 100, 360, 244),
+    "iso-9001": (372, 98, 500, 250),
+    "iso-13485": (510, 98, 640, 250),
+    "sedex": (645, 125, 835, 220),
 }
 INK = 240  # anything darker than this counts as artwork
 

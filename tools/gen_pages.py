@@ -838,7 +838,8 @@ def write_home_rail(cats_built):
             name = esc(cat["name"])
             # Decks whose first page is a portrait A4 cover are shown as that
             # page - the square crop decapitates their title panel.
-            if (ROOT / "assets" / "covers" / (cid + "-a4.jpg")).exists():
+            page_art = (ROOT / "assets" / "covers" / (cid + "-a4.jpg")).exists()
+            if page_art:
                 img = ('<img class="uc-page" src="assets/covers/%s-a4.jpg" '
                        'alt="%s catalogue cover" loading="lazy" decoding="async">'
                        % (cid, name))
@@ -849,11 +850,12 @@ def write_home_rail(cats_built):
                        'width="400" height="400" loading="lazy" decoding="async">'
                        % (cid, cid, cid, name))
             cards.append(
-                '<a class="uc-card" href="/catalog/%s/" data-cat="%s">'
-                '<span class="uc-cover">%s</span>'
-                '<span class="uc-txt"><span class="uc-name">%s</span>'
-                '<span class="uc-meta">%d pages</span></span></a>'
-                % (cid, cid, img, name, page_counts.get(cid, 0)))
+                 '<a class="uc-card%s" href="/catalog/%s/" data-cat="%s">'
+                 '<span class="uc-cover">%s</span>'
+                 '<span class="uc-txt"><span class="uc-name">%s</span>'
+                 '<span class="uc-meta">%d pages</span></span></a>'
+                 % (" uc-card--page" if page_art else "", cid, cid, img, name,
+                    page_counts.get(cid, 0)))
         nodes.append(
             '<div class="uc-node"><div class="uc-label">'
             '<span class="uc-dot" aria-hidden="true"></span>'
