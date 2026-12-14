@@ -173,13 +173,18 @@
   }
 
   function asMessage(d) {
-    var out = [];
+    // The page the enquiry was written on goes first: it is the one thing that
+    // is unreadable if it sits under a long message, and it tells you whether
+    // to answer "this exact product" or "our range".
+    var out = ['From: ' + location.href + ' (' + d.src + ')'];
+    var via = document.referrer || '';
+    if (via && via.indexOf(location.host) === -1) out.push('Arrived via: ' + via);
+    out.push('');
     if (d.context) out.push(d.context);
     if (d.qty) out.push('Quantity: ' + d.qty);
     if (d.target) out.push('Target price: ' + d.target);
     if (d.needed) out.push('Needed by: ' + d.needed);
     if (d.note) out.push('Notes: ' + d.note);
-    out.push('Page: ' + location.href);
     // The session id also rides in the email, so an enquiry can still be traced
     // to its page trail if the database write is the part that failed.
     var yl = window.YL;
@@ -258,7 +263,9 @@
           body: JSON.stringify({
             access_key: W3F_KEY,
             subject: d.subject,
-            from_name: 'Yongli website',
+            // The domain, not "website", so the inbox itself says where it came
+            // from before the message is even opened.
+            from_name: 'oemkitchenware.com',
             email: d.email,
             replyto: d.email,
             name: '(quote form)',

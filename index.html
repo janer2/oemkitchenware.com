@@ -1030,15 +1030,22 @@ function postInquiry(d,honey){
       ref:document.referrer||'',ts:Date.now()
     });
   }
+  // Where it came from, first line. The homepage carries two forms (the
+  // contact drawer and the About page), and the same inbox has to tell them
+  // apart from an enquiry written on a product page.
+  const via=document.referrer&&document.referrer.indexOf(location.host)===-1
+    ?'\nArrived via: '+document.referrer:'';
+  const origin='From: '+location.href+' ('+(d.src||'drawer')+')'+via;
   return fetch(W3F_URL,{
     method:'POST',
     headers:{'Content-Type':'application/json','Accept':'application/json'},
     body:JSON.stringify({
       access_key:W3F_KEY,
       subject:'Wholesale Inquiry - '+(d.name||'website'),
-      from_name:'Yongli website',
+      // The domain, not "website", so the inbox itself says where it came from.
+      from_name:'oemkitchenware.com',
       name:d.name||'',email:d.email||'',phone:d.phone||'-',
-      company:d.company||'',message:(d.message||'')+
+      company:d.company||'',message:origin+'\n\n'+(d.message||'')+
         (window.YL&&window.YL.sid?'\n\nRef: '+window.YL.sid:''),
       botcheck:honey||''
     })
@@ -1047,7 +1054,7 @@ function postInquiry(d,honey){
 // A failed send must still leave the visitor a way through, so hand back a
 // prefilled message instead of an apology.
 function inquiryFallbackHtml(d){
-  const body='Name: '+d.name+'\nEmail: '+d.email+
+  const body='From: '+location.href+'\nName: '+d.name+'\nEmail: '+d.email+
     (d.company?'\nCompany: '+d.company:'')+'\nPhone: '+(d.phone||'-')+'\n\n'+d.message;
   const mail='mailto:info@yonglicc.com?subject='+encodeURIComponent('Wholesale Inquiry - '+d.name)+'&body='+encodeURIComponent(body);
   const wa='https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent('Wholesale Inquiry\n\n'+body+' (via oemkitchenware.com'+location.pathname+')');
