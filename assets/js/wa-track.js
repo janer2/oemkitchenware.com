@@ -12,15 +12,14 @@
  * While API is empty this file does nothing at all - the site works exactly as
  * before, forms still deliver through Web3Forms.
  *
- * Deploy order:
- *   1. wrangler deploy in worker/  ->  https://<name>.<subdomain>.workers.dev
- *   2. paste that origin into API below, and the same origin into inquiry.js
- *   3. ship.
+ * The endpoint is a subdomain of the site itself, so it resolves the same way
+ * the pages do - no separate hostname for the browser to look up. The
+ * workers.dev address still exists as a fallback for debugging from abroad.
  */
 (function () {
   "use strict";
 
-  var API = "https://yongli-inq.yonglicc.workers.dev";
+  var API = "https://inq.oemkitchenware.com";
   var KEY = "yl_sid";
 
   function sid() {

@@ -8,8 +8,9 @@ database, behind HTTP Basic auth.
 
 | | |
 | --- | --- |
-| Dashboard | <https://yongli-inq.yonglicc.workers.dev/admin> |
-| Health | <https://yongli-inq.yonglicc.workers.dev/health> |
+| Dashboard | <https://inq.oemkitchenware.com/admin> |
+| Health | <https://inq.oemkitchenware.com/health> |
+| Fallback | <https://yongli-inq.yonglicc.workers.dev/health> (needs a proxy in China) |
 | Worker name | `yongli-inq` (account `55e91576b385a712051b840471b11087`) |
 | Database | `yongli_inq` → `82e64338-b1b8-41ad-be1a-819b4414387a` (WNAM) |
 | Login | user `yongli`, password set with `wrangler secret put ADMIN_PASS` |
@@ -34,21 +35,34 @@ that makes the trail possible.
 
 ## Reaching it from mainland China
 
-`*.workers.dev` is answered with poisoned DNS and reset on the TLS handshake
-from mainland networks, so the dashboard needs a proxy to open from Huizhou
-(the buyer-facing beacons are sent by *visitors'* browsers and are unaffected).
+The Worker answers on `inq.oemkitchenware.com`, a subdomain of the site itself,
+so it resolves exactly the way the pages do and needs no proxy.
 
-Two ways out, in order of effort:
+`*.workers.dev` is still enabled as a fallback, but mainland networks answer it
+with poisoned DNS and reset the TLS handshake, so treat it as unreachable from
+Huizhou. It is only useful for debugging from outside China.
 
-1. **Proxy** — open the dashboard with the same proxy you use for other blocked
-   sites. Nothing to change here.
-2. **Own subdomain** — delegate one subdomain of oemkitchenware.com to
-   Cloudflare (`inq.oemkitchenware.com`: add the two `NS` records Cloudflare
-   assigns for that zone at Aliyun), then attach it in the dashboard under
-   Workers → yongli-inq → Settings → Domains & Routes → Add custom domain.
-   The Worker then answers on `https://inq.oemkitchenware.com/admin`, which
-   resolves normally everywhere, and the same delegation can later serve
-   `cdn.oemkitchenware.com` for R2.
+### How the domain got here
+
+The zone `oemkitchenware.com` was moved to Cloudflare by pointing its two NS
+records at `anderson.ns.cloudflare.com` and `nataly.ns.cloudflare.com` from the
+Aliyun DNS console. Cloudflare imported nothing, so the five records were
+recreated by hand first, unproxied (grey cloud) because GitHub Pages issues its
+own certificates:
+
+```
+A      @    185.199.108.153 / .109 / .110 / .111    (GitHub Pages)
+CNAME  www  janer2.github.io
+```
+
+One legacy record was deliberately **not** carried over: `www` had a second
+weighted CNAME to `minisite.alibaba.com`, a leftover from Aliyun's site builder
+that no longer answers. With equal weights it was a coin flip for www visitors.
+
+`[[routes]] custom_domain = true` in `wrangler.toml` is what creates the
+`inq` record and its certificate on deploy. Cloudflare will not host a bare
+subdomain as its own zone (error 1116), which is why the whole zone moved
+rather than delegating `inq` alone.
 
 Do not point a plain CNAME at `<worker>.workers.dev`: Cloudflare only issues the
 certificate for a custom domain on a zone it hosts.
