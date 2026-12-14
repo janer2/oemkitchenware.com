@@ -1,22 +1,30 @@
-# Deploy: see README.md in this folder.
-# Fill in account_id and database_id from `wrangler whoami` / `wrangler d1 list`.
-name = "yongli-wa"
+# Enquiry backend for oemkitchenware.com.
+# Deploy: see README.md in this folder - it is five commands, all of them logged
+# in as you, none of them needing anything from the site repo.
+name = "yongli-inq"
 main = "src/index.js"
-compatibility_date = "2026-11-17"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+# The site is on GitHub Pages, so /admin cannot live on oemkitchenware.com
+# itself - it lives here, behind HTTP Basic auth. After the first deploy the
+# dashboard is at https://<name>.<your-subdomain>.workers.dev/admin
+# (optional) add a custom domain later: wrangler domains or the dashboard.
 
 [[d1_databases]]
 binding = "DB"
-database_name = "yongli_wa"
-database_id = "<paste the id printed by: wrangler d1 create yongli_wa>"
+database_name = "yongli_inq"
+# Filled in by `wrangler d1 create yongli_inq` - paste the id it prints.
+database_id = "00000000-0000-0000-0000-000000000000"
 
-# Nightly retention sweep (90 days). Runs 03:00 UTC.
+# Nightly retention sweep (90 days). 03:00 UTC = 11:00 in Huizhou.
 [triggers]
 crons = ["0 3 * * *"]
 
-# Secrets, set once with:
-#   wrangler secret put STATS_TOKEN     # any long random string you keep
-#   wrangler secret put IP_SALT         # any long random string, never reused
+# Secrets, set once each with `wrangler secret put <NAME>`:
+#   ADMIN_USER   the Basic-auth user name (defaults to "yongli" if unset)
+#   ADMIN_PASS   the Basic-auth password - without it /admin answers 503
+#   IP_SALT      random string; only ever used to hash IPs before they are stored
 #
-# After `wrangler deploy` the Worker answers on
-#   https://yongli-wa.<your-subdomain>.workers.dev
-# No DNS or route is needed; add a custom domain later if you want a cleaner URL.
+# No secret is stored in this repo, and none is needed for local dev:
+# `wrangler dev` reads .dev.vars if you create one.

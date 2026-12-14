@@ -1019,6 +1019,17 @@ const W3F_URL='https://api.web3forms.com/submit';
 const WA_NUMBER='8613824296558';
 
 function postInquiry(d,honey){
+  // A copy for the dashboard in worker/. The email is what the buyer waits for,
+  // so this never blocks it: no await, no error surfaced.
+  if(window.YL&&window.YL.api){
+    window.YL.post('/inq',{
+      sid:window.YL.sid,email:d.email||'',name:d.name||'',company:d.company||'',
+      phone:d.phone||'',note:d.message||'',
+      subject:'Wholesale Inquiry - '+(d.name||'website'),
+      page:location.pathname+location.search,source:d.src||'drawer',
+      ref:document.referrer||'',ts:Date.now()
+    });
+  }
   return fetch(W3F_URL,{
     method:'POST',
     headers:{'Content-Type':'application/json','Accept':'application/json'},
@@ -1027,7 +1038,8 @@ function postInquiry(d,honey){
       subject:'Wholesale Inquiry - '+(d.name||'website'),
       from_name:'Yongli website',
       name:d.name||'',email:d.email||'',phone:d.phone||'-',
-      company:d.company||'',message:d.message||'',
+      company:d.company||'',message:(d.message||'')+
+        (window.YL&&window.YL.sid?'\n\nRef: '+window.YL.sid:''),
       botcheck:honey||''
     })
   }).then(r=>r.json());

@@ -158,6 +158,9 @@
     if (list.length) ctx.push('Quote list: ' + codes(list));
     return {
       email: get('email'),
+      name: get('name'),
+      company: get('company'),
+      phone: get('phone'),
       qty: get('qty'),
       target: get('target'),
       needed: get('needed'),
@@ -177,7 +180,34 @@
     if (d.needed) out.push('Needed by: ' + d.needed);
     if (d.note) out.push('Notes: ' + d.note);
     out.push('Page: ' + location.href);
+    // The session id also rides in the email, so an enquiry can still be traced
+    // to its page trail if the database write is the part that failed.
+    var yl = window.YL;
+    if (yl && yl.sid) out.push('Ref: ' + yl.sid);
     return out.join('\n');
+  }
+
+  // A copy for the dashboard. Fire-and-forget: the email is what the buyer is
+  // waiting for, and a logging failure must never block or delay it.
+  function record(d, message) {
+    var yl = window.YL;
+    if (!yl || !yl.api) return;
+    yl.post('/inq', {
+      sid: yl.sid,
+      email: d.email,
+      name: d.name || '',
+      company: d.company || '',
+      phone: d.phone || '',
+      quantity: d.qty || '',
+      target: d.target || '',
+      needed: d.needed || '',
+      note: d.note || '',
+      subject: d.subject,
+      page: location.pathname + location.search,
+      source: d.src,
+      ref: document.referrer || '',
+      ts: Date.now()
+    });
   }
 
   function fallback(form, d) {
@@ -211,6 +241,8 @@
         btn.disabled = true;
         var label = btn.textContent;
         btn.textContent = 'Sending...';
+        var msg = asMessage(d);
+        record(d, msg);
         var done = function (ok) {
           if (!ok) {
             btn.disabled = false;
@@ -232,7 +264,7 @@
             name: '(quote form)',
             phone: '-',
             company: '',
-            message: asMessage(d),
+            message: msg,
             botcheck: ''
           })
         }).then(function (r) { return r.json(); })

@@ -33,3 +33,10 @@ desktop.ini
 # Per-catalog search-index rows from tools/gen_pages.py, keyed by PDF hash.
 .search-cache.json
 assets/2023-2026_*.pdf
+
+# Worker tooling: node_modules is regenerable, and no credential ever belongs in
+# the repo - wrangler secret put keeps them on Cloudflare, .dev.vars is local.
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars
+.cf-token

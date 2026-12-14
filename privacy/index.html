@@ -65,9 +65,11 @@
   <p>Our enquiry form asks for your name, email address, and optionally your phone or WhatsApp number,
      company name, country and message. We use this only to answer your enquiry and to prepare a quotation.</p>
 
-  <h3>2.2 When you click a contact link</h3>
-  <p>Pages on this site contain links that open WhatsApp with a message already written for you. When you click
-     one of those links, we record an anonymous event so that we can tell which pages are useful to buyers:</p>
+  <h3>2.2 When you browse the site or click a contact link</h3>
+  <p>Each time you open a page on this site we record an anonymous event, and pages contain links that open
+     WhatsApp with a message already written for you &mdash; clicking one records the same kind of event. We use
+     them to tell which catalogue pages are useful to buyers, and, if you later write to us, to see which pages
+     led to that enquiry. What is recorded:</p>
   <table>
     <tr><th>What is recorded</th><th>Example</th></tr>
     <tr><td>A random session identifier, generated when you open a page</td><td><code>w7f3a</code></td></tr>
@@ -76,9 +78,10 @@
     <tr><td>Country inferred from the network request</td><td>Germany</td></tr>
     <tr><td>A one-way hash of the IP address (not the address itself)</td><td><code>9f2c&hellip;</code></td></tr>
   </table>
-  <p>The same short identifier is included in the WhatsApp message that opens, so that if you do get in
-     touch, the enquiry and the event can be matched without either one identifying you on its own.
-     We do not receive your phone number or WhatsApp profile from the click itself.</p>
+  <p>The same short identifier is included in the WhatsApp message that opens and in the enquiry form when you
+     send one, so that the pages you read, the click and the enquiry can be matched without any of them
+     identifying you on its own. We do not receive your phone number or WhatsApp profile from the click itself,
+     and we do not record what you type into a page, your keystrokes, or any field you leave empty.</p>
 
   <h3>2.3 What we do not collect</h3>
   <p>We do not use advertising cookies, cross-site trackers, fingerprinting scripts or social media pixels.
@@ -100,7 +103,8 @@
   <h2>5. Who we share it with</h2>
   <ul>
     <li><strong>Web3Forms</strong> &mdash; delivers the enquiry form to our mailbox.</li>
-    <li><strong>Cloudflare</strong> &mdash; serves this site and stores the anonymous click events.</li>
+    <li><strong>Cloudflare</strong> &mdash; serves this site, and hosts the database that stores the anonymous page
+        and click events together with a copy of the enquiries we receive.</li>
     <li><strong>Our email provider</strong> &mdash; receives and stores enquiries.</li>
   </ul>
   <p>These providers act on our instructions and are not permitted to use your data for their own purposes.</p>
@@ -112,7 +116,9 @@
 
   <h2>7. How long we keep it</h2>
   <ul>
-    <li>Anonymous click events: <strong>90 days</strong>, then deleted.</li>
+    <li>Anonymous page and click events, including the session identifier: <strong>90 days</strong>, then deleted
+        automatically.</li>
+    <li>The database copy of an enquiry is kept for as long as the enquiry itself, and deleted when you ask us to.</li>
     <li>Enquiries that do not lead to business: <strong>24 months</strong> from the last reply.</li>
     <li>Quotations, orders and invoices: as long as tax and commercial law requires.</li>
   </ul>

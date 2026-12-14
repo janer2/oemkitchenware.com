@@ -1,51 +1,82 @@
 /**
- * Contact-link click log.
+ * Visit and click logging for oemkitchenware.com.
  *
- * Every wa.me link on the site already carries "(via oemkitchenware.com/<path>)"
- * in its prefilled text. This adds one more thing: a short session id that is
- * sent to the Worker on click AND appended to the message. When the buyer
- * actually writes, the id in their message resolves to the exact click history
- * behind it - without a cookie and without knowing who they are beforehand.
+ *   POST /v    one row per page opened
+ *   POST /wa   one row per click on a wa.me link
+ *   POST /inq  the enquiry itself, sent by inquiry.js and by the homepage forms
  *
- * Deploy order: set ENDPOINT below to the deployed Worker URL + /wa, then ship.
- * While ENDPOINT is empty this file does nothing.
+ * The id that ties them together is per browser TAB (sessionStorage), not a
+ * cookie: it exists so the dashboard can show what a buyer read before writing,
+ * and it dies when the tab closes. Nothing here identifies a person.
+ *
+ * While API is empty this file does nothing at all - the site works exactly as
+ * before, forms still deliver through Web3Forms.
+ *
+ * Deploy order:
+ *   1. wrangler deploy in worker/  ->  https://<name>.<subdomain>.workers.dev
+ *   2. paste that origin into API below, and the same origin into inquiry.js
+ *   3. ship.
  */
 (function () {
-  var ENDPOINT = ""; // e.g. "https://yongli-wa.yourname.workers.dev/wa"
-  if (!ENDPOINT) return;
+  "use strict";
 
-  var KEY = "wa_sid";
+  var API = ""; // e.g. "https://yongli-egress.yoursubdomain.workers.dev"
+  var KEY = "yl_sid";
 
   function sid() {
-    var v;
-    try { v = sessionStorage.getItem(KEY); } catch (e) { v = null; }
+    var v = null;
+    try { v = sessionStorage.getItem(KEY); } catch (e) {}
     if (!v) {
-      v = Math.random().toString(36).slice(2, 7);
+      v = Math.random().toString(36).slice(2, 8);
       try { sessionStorage.setItem(KEY, v); } catch (e) {}
     }
     return v;
   }
 
-  function beacon(payload) {
+  function post(path, payload) {
+    if (!API) return;
     var body = JSON.stringify(payload);
-    if (navigator.sendBeacon) {
-      navigator.sendBeacon(ENDPOINT, new Blob([body], { type: "text/plain;charset=UTF-8" }));
-      return;
-    }
+    var url = API + path;
     try {
-      fetch(ENDPOINT, { method: "POST", body: body, keepalive: true, mode: "cors" });
+      if (navigator.sendBeacon) {
+        // text/plain keeps this a "simple" request, so no preflight is needed
+        if (navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" }))) return;
+      }
+    } catch (e) {}
+    try {
+      fetch(url, { method: "POST", body: body, keepalive: true, mode: "cors" });
     } catch (e) {}
   }
 
+  var id = sid();
+
+  // Exposed for inquiry.js and the homepage forms: same tab, same id.
+  window.YL = {
+    api: API,
+    sid: id,
+    post: post
+  };
+
+  if (!API) return;
+
+  // 1) page view
+  post("/v", {
+    sid: id,
+    path: location.pathname + location.search,
+    ref: document.referrer || "",
+    ts: Date.now(),
+    w: window.innerWidth,
+    lang: navigator.language
+  });
+
+  // 2) WhatsApp clicks. Every wa.me link already carries "(via ...)" in its text;
+  // the id is appended too, so a message that arrives without a database match
+  // still resolves by hand.
   document.addEventListener(
     "click",
     function (ev) {
       var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="wa.me/"]') : null;
       if (!a) return;
-
-      var id = sid();
-
-      // 1) stamp the message the buyer is about to send, while we still can
       try {
         var u = new URL(a.href);
         var text = u.searchParams.get("text") || "";
@@ -54,11 +85,9 @@
           a.href = u.toString();
         }
       } catch (e) {}
-
-      // 2) record the click; a failure here must never block the navigation
-      beacon({
+      post("/wa", {
         sid: id,
-        path: location.pathname,
+        path: location.pathname + location.search,
         ref: document.referrer || "",
         ts: Date.now(),
         w: window.innerWidth,

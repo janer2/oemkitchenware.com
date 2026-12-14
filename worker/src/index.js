@@ -1,9 +1,18 @@
 /**
- * Contact-link click log for oemkitchenware.com
+ * Enquiry backend for oemkitchenware.com
  *
- *   POST /wa          one row per click on a wa.me link (called with sendBeacon)
- *   GET  /wa/stats    aggregate counts, protected by a token
- *   GET  /wa/sid/:id  the click history behind one enquiry message
+ *   POST /v            one row per page opened          (sendBeacon from the page)
+ *   POST /wa           one row per WhatsApp click       (sendBeacon from the page)
+ *   POST /inq          one row per enquiry              (fetched by the page)
+ *   GET  /admin        the dashboard, HTTP Basic auth
+ *   GET  /admin/inq/:id  one enquiry with the visitor's page trail
+ *   POST /admin/status   mark an enquiry new/quoted/won/dead
+ *   GET  /admin.csv      the same list as CSV
+ *   GET  /health       pings the database
+ *
+ * The email itself still leaves through Web3Forms from the browser - this Worker
+ * is the record that cannot be lost, and the only place an enquiry keeps the
+ * session id needed to see what the buyer read beforehand.
  *
  * Privacy choices that are deliberate, not accidental:
  *   - no cookies and no persistent id: `sid` is generated per browser tab by the
@@ -11,15 +20,22 @@
  *   - the IP never leaves this Worker in readable form, only a salted SHA-256;
  *   - country/city come from Cloudflare's `request.cf`, so no GeoIP database and
  *     no third party is involved;
- *   - rows older than 90 days are deleted nightly by the scheduled handler.
+ *   - rows older than the retention window are deleted nightly by the scheduled
+ *     handler.
  */
+
+import { dashboard, enquiry, errorPage } from "./admin.js";
 
 const ALLOWED = new Set([
   "https://oemkitchenware.com",
   "https://www.oemkitchenware.com",
+  "http://127.0.0.1:8099",
+  "http://localhost:8099",
+  "http://127.0.0.1:8787",
 ]);
 
 const RETENTION_DAYS = 90;
+const STATUSES = ["new", "quoted", "won", "dead"];
 
 function cors(origin) {
   const ok = ALLOWED.has(origin) ? origin : "https://oemkitchenware.com";
@@ -32,12 +48,17 @@ function cors(origin) {
   };
 }
 
-const clean = (v, max) => (typeof v === "string" ? v.slice(0, max) : null);
-const sidOk = (v) => typeof v === "string" && /^[a-z0-9]{4,16}$/i.test(v);
+const clean = (v, max) =>
+  typeof v === "string" ? v.replace(/\u0000/g, "").slice(0, max) : null;
+const sidOk = (v) => typeof v === "string" && /^[a-z0-9]{4,24}$/i.test(v);
+const num = (v) => (Number.isFinite(v) ? v : null);
 
 async function sha256hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return [...new Uint8Array(buf)]
+    .slice(0, 16)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 function json(data, origin, status = 200) {
@@ -47,97 +68,363 @@ function json(data, origin, status = 200) {
   });
 }
 
+const empty = (origin, status = 204) => new Response(null, { status, headers: cors(origin) });
+
+async function meta(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const cf = request.cf || {};
+  return {
+    country: cf.country || null,
+    city: cf.city || null,
+    ua: clean(request.headers.get("User-Agent"), 200),
+    ip_hash: ip ? await sha256hex(ip + (env.IP_SALT || "")) : null,
+  };
+}
+
+async function readJson(request) {
+  const raw = await request.text();
+  if (raw.length > 8192) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ auth -- */
+
+function passOk(request, env) {
+  // Never open by default: without a configured password the dashboard is off.
+  if (!env.ADMIN_PASS) return "unset";
+  const header = request.headers.get("Authorization") || "";
+  if (!header.startsWith("Basic ")) return false;
+  let decoded = "";
+  try {
+    decoded = atob(header.slice(6));
+  } catch {
+    return false;
+  }
+  const at = decoded.indexOf(":");
+  if (at < 0) return false;
+  const user = decoded.slice(0, at);
+  const pass = decoded.slice(at + 1);
+  return user === (env.ADMIN_USER || "yongli") && pass === env.ADMIN_PASS;
+}
+
+function unauthorised(state) {
+  if (state === "unset") {
+    return new Response(
+      "ADMIN_PASS is not set on this Worker, so the dashboard stays closed.\n" +
+        "Run: wrangler secret put ADMIN_PASS\n",
+      { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } }
+    );
+  }
+  return new Response("Authentication required.\n", {
+    status: 401,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "WWW-Authenticate": 'Basic realm="Yongli enquiries", charset="UTF-8"',
+      "cache-control": "no-store",
+    },
+  });
+}
+
+/* ------------------------------------------------------------- dashboard -- */
+
+async function listEnquiries(env, { days, status, q, limit = 60, offset = 0 }) {
+  const where = [];
+  const binds = [];
+  if (days > 0) {
+    where.push("ts >= ?");
+    binds.push(Date.now() - days * 86400000);
+  }
+  if (status && STATUSES.includes(status)) {
+    where.push("status = ?");
+    binds.push(status);
+  }
+  if (q) {
+    where.push("(email LIKE ? OR name LIKE ? OR company LIKE ? OR note LIKE ? OR subject LIKE ? OR sid LIKE ?)");
+    const like = "%" + q.replace(/[%_]/g, "") + "%";
+    for (let i = 0; i < 6; i++) binds.push(like);
+  }
+  const sql = `SELECT * FROM inquiries ${where.length ? "WHERE " + where.join(" AND ") : ""}
+               ORDER BY ts DESC LIMIT ? OFFSET ?`;
+  const countSql = `SELECT COUNT(*) AS n FROM inquiries ${where.length ? "WHERE " + where.join(" AND ") : ""}`;
+
+  const rows = await env.DB.prepare(sql).bind(...binds, limit, offset).all();
+  const total = await env.DB.prepare(countSql).bind(...binds).first();
+  return { rows: rows.results || [], total: total ? total.n : 0 };
+}
+
+async function kpis(env) {
+  const now = Date.now();
+  const day = now - 86400000;
+  const week = now - 7 * 86400000;
+  const inq = await env.DB.prepare(
+    `SELECT SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d1,
+            SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d7,
+            COUNT(*) AS all_time,
+            SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS fresh
+     FROM inquiries`
+  ).bind(day, week).first();
+  const visits = await env.DB.prepare(
+    `SELECT SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d1,
+            SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d7,
+            COUNT(DISTINCT CASE WHEN ts >= ? THEN sid END) AS sids7
+     FROM visits`
+  ).bind(day, week, week).first();
+  const wa = await env.DB.prepare(
+    `SELECT SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d1,
+            SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d7,
+            COUNT(*) AS all_time
+     FROM wa_clicks`
+  ).bind(day, week).first();
+  return { inq, visits, wa };
+}
+
+async function insights(env) {
+  const week = Date.now() - 30 * 86400000;
+  const pages = await env.DB.prepare(
+    `SELECT path, COUNT(*) AS n FROM wa_clicks WHERE ts >= ?
+     GROUP BY path ORDER BY n DESC LIMIT 10`
+  ).bind(week).all();
+  const read = await env.DB.prepare(
+    `SELECT path, COUNT(*) AS n FROM visits WHERE ts >= ?
+     GROUP BY path ORDER BY n DESC LIMIT 10`
+  ).bind(week).all();
+  const countries = await env.DB.prepare(
+    `SELECT COALESCE(country, '??') AS country, COUNT(*) AS n FROM visits WHERE ts >= ?
+     GROUP BY country ORDER BY n DESC LIMIT 8`
+  ).bind(week).all();
+  return {
+    pages: pages.results || [],
+    read: read.results || [],
+    countries: countries.results || [],
+  };
+}
+
+async function trail(env, sid) {
+  if (!sid) return { visits: [], clicks: [] };
+  const visits = await env.DB.prepare(
+    `SELECT path, referrer, ts, country, ua FROM visits WHERE sid = ? ORDER BY ts ASC LIMIT 200`
+  ).bind(sid).all();
+  const clicks = await env.DB.prepare(
+    `SELECT path, ts FROM wa_clicks WHERE sid = ? ORDER BY ts ASC LIMIT 50`
+  ).bind(sid).all();
+  return { visits: visits.results || [], clicks: clicks.results || [] };
+}
+
+function csvCell(v) {
+  const s = v == null ? "" : String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+/* ---------------------------------------------------------------- router -- */
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: cors(origin) });
+    if (request.method === "OPTIONS") return empty(origin);
+
+    /* --- collection ------------------------------------------------------ */
+
+    if (request.method === "POST" && url.pathname === "/v") {
+      const body = await readJson(request);
+      if (!body || !sidOk(body.sid) || !body.path) return empty(origin, 400);
+      const m = await meta(request, env);
+      await env.DB.prepare(
+        `INSERT INTO visits (sid, path, referrer, ts, width, lang, country, city, ua, ip_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        body.sid.toLowerCase(),
+        clean(body.path, 220),
+        clean(body.ref, 300),
+        num(body.ts) || Date.now(),
+        num(body.w),
+        clean(body.lang, 12),
+        m.country,
+        m.city,
+        m.ua,
+        m.ip_hash
+      ).run();
+      return empty(origin);
     }
 
     if (request.method === "POST" && url.pathname === "/wa") {
-      // a beacon body is small; anything larger is not ours
-      const raw = await request.text();
-      if (raw.length > 1024) return new Response(null, { status: 413, headers: cors(origin) });
-
-      let body;
-      try { body = JSON.parse(raw); } catch { return new Response(null, { status: 400, headers: cors(origin) }); }
-      if (!sidOk(body.sid) || !body.path) return new Response(null, { status: 400, headers: cors(origin) });
-
-      const ip = request.headers.get("CF-Connecting-IP") || "";
-      const ipHash = ip ? await sha256hex(ip + (env.IP_SALT || "")) : null;
-      const cf = request.cf || {};
-
+      const body = await readJson(request);
+      if (!body || !sidOk(body.sid) || !body.path) return empty(origin, 400);
+      const m = await meta(request, env);
       await env.DB.prepare(
         `INSERT INTO wa_clicks (sid, path, referrer, ts, width, lang, country, city, ua, ip_hash)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
-        body.sid,
-        clean(body.path, 200),
+        body.sid.toLowerCase(),
+        clean(body.path, 220),
         clean(body.ref, 300),
-        Number.isFinite(body.ts) ? body.ts : Date.now(),
-        Number.isFinite(body.w) ? body.w : null,
+        num(body.ts) || Date.now(),
+        num(body.w),
         clean(body.lang, 12),
-        cf.country || null,
-        cf.city || null,
-        clean(request.headers.get("User-Agent"), 200),
-        ipHash
+        m.country,
+        m.city,
+        m.ua,
+        m.ip_hash
       ).run();
-
-      return new Response(null, { status: 204, headers: cors(origin) });
+      return empty(origin);
     }
 
-    if (request.method === "GET" && url.pathname === "/wa/stats") {
-      if (url.searchParams.get("token") !== env.STATS_TOKEN) {
-        return json({ error: "forbidden" }, origin, 403);
+    if (request.method === "POST" && url.pathname === "/inq") {
+      const body = await readJson(request);
+      if (!body) return empty(origin, 400);
+      const email = clean(body.email, 200);
+      const note = clean(body.note, 4000);
+      const qty = clean(body.qty, 120);
+      const subject = clean(body.subject, 200);
+      if (!email || email.indexOf("@") < 1) return empty(origin, 400);
+      if (!note && !qty && !subject) return empty(origin, 400);
+
+      const sid = sidOk(body.sid) ? body.sid.toLowerCase() : null;
+      // A double-clicked submit must not become two enquiries.
+      const recent = await env.DB.prepare(
+        `SELECT id FROM inquiries WHERE email = ? AND ts > ? LIMIT 1`
+      ).bind(email, Date.now() - 60000).first();
+      if (recent) return json({ ok: true, id: recent.id, dup: true }, origin);
+
+      const m = await meta(request, env);
+      const row = await env.DB.prepare(
+        `INSERT INTO inquiries (sid, name, email, company, phone, quantity, target, needed,
+                                note, subject, page, source, referrer, country, city, ua, ip_hash, ts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        sid,
+        clean(body.name, 120),
+        email,
+        clean(body.company, 160),
+        clean(body.phone, 60),
+        qty,
+        clean(body.target, 120),
+        clean(body.needed, 120),
+        note,
+        subject,
+        clean(body.page, 300),
+        clean(body.source, 40),
+        clean(body.ref, 300),
+        m.country,
+        m.city,
+        m.ua,
+        m.ip_hash,
+        Date.now()
+      ).run();
+      return json({ ok: true, id: row.meta ? row.meta.last_row_id : null }, origin);
+    }
+
+    /* --- dashboard ------------------------------------------------------- */
+
+    if (url.pathname === "/health") {
+      try {
+        await env.DB.prepare("SELECT 1").first();
+        return json({ ok: true }, origin);
+      } catch (e) {
+        return json({ ok: false, error: String(e).slice(0, 200) }, origin, 500);
       }
-      const now = Date.now();
-      const day = now - 86400000;
-      const week = now - 7 * 86400000;
-
-      const totals = await env.DB.prepare(
-        `SELECT
-           SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS last24h,
-           SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS last7d,
-           COUNT(*) AS all_time,
-           COUNT(DISTINCT sid) AS sessions
-         FROM wa_clicks`
-      ).bind(day, week).first();
-
-      const pages = await env.DB.prepare(
-        `SELECT path, COUNT(*) AS clicks, COUNT(DISTINCT sid) AS sessions
-         FROM wa_clicks WHERE ts >= ? GROUP BY path ORDER BY clicks DESC LIMIT 25`
-      ).bind(week).all();
-
-      const countries = await env.DB.prepare(
-        `SELECT country, COUNT(*) AS clicks FROM wa_clicks WHERE ts >= ?
-         GROUP BY country ORDER BY clicks DESC LIMIT 15`
-      ).bind(week).all();
-
-      return json({ totals, pages: pages.results, countries: countries.results }, origin);
     }
 
-    const m = url.pathname.match(/^\/wa\/sid\/([a-z0-9]{4,16})$/i);
-    if (request.method === "GET" && m) {
-      if (url.searchParams.get("token") !== env.STATS_TOKEN) {
-        return json({ error: "forbidden" }, origin, 403);
+    if (url.pathname === "/" ) {
+      return new Response("Yongli enquiry backend. Dashboard at /admin.\n", {
+        status: 200,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
+
+    const isAdmin =
+      url.pathname === "/admin" ||
+      url.pathname === "/admin.csv" ||
+      url.pathname === "/admin/status" ||
+      url.pathname.startsWith("/admin/inq/");
+
+    if (isAdmin) {
+      const state = passOk(request, env);
+      if (state !== true) return unauthorised(state);
+
+      if (request.method === "POST" && url.pathname === "/admin/status") {
+        const form = await request.formData();
+        const id = Number(form.get("id"));
+        const status = String(form.get("status") || "");
+        if (Number.isFinite(id) && STATUSES.includes(status)) {
+          await env.DB.prepare(`UPDATE inquiries SET status = ? WHERE id = ?`).bind(status, id).run();
+        }
+        const back = String(form.get("back") || "/admin");
+        return new Response(null, {
+          status: 303,
+          headers: { Location: back.startsWith("/admin") ? back : "/admin", "cache-control": "no-store" },
+        });
       }
-      const rows = await env.DB.prepare(
-        `SELECT path, referrer, ts, country, city, ua FROM wa_clicks
-         WHERE sid = ? ORDER BY ts ASC LIMIT 200`
-      ).bind(m[1].toLowerCase()).all();
-      return json({ sid: m[1], clicks: rows.results }, origin);
+
+      if (url.pathname === "/admin.csv") {
+        const days = Number(url.searchParams.get("days") || 0);
+        const status = url.searchParams.get("status") || "";
+        const q = (url.searchParams.get("q") || "").trim();
+        const { rows } = await listEnquiries(env, { days, status, q, limit: 5000, offset: 0 });
+        const head = ["received", "name", "email", "company", "phone", "quantity", "target",
+                      "needed", "subject", "page", "country", "status", "sid", "note"];
+        const lines = [head.join(",")].concat(
+          rows.map((r) =>
+            [
+              new Date(r.ts).toISOString(),
+              r.name, r.email, r.company, r.phone, r.quantity, r.target, r.needed,
+              r.subject, r.page, r.country, r.status, r.sid, r.note,
+            ].map(csvCell).join(",")
+          )
+        );
+        return new Response("\uFEFF" + lines.join("\r\n"), {
+          headers: {
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition": 'attachment; filename="yongli-enquiries.csv"',
+            "cache-control": "no-store",
+          },
+        });
+      }
+
+      const inqMatch = url.pathname.match(/^\/admin\/inq\/(\d{1,12})$/);
+      if (inqMatch) {
+        const row = await env.DB.prepare(`SELECT * FROM inquiries WHERE id = ?`)
+          .bind(Number(inqMatch[1]))
+          .first();
+        if (!row) return new Response(errorPage("No such enquiry"), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+        const t = await trail(env, row.sid);
+        return new Response(enquiry(row, t), {
+          headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
+
+      if (url.pathname === "/admin") {
+        const days = Number(url.searchParams.get("days") || 7);
+        const status = url.searchParams.get("status") || "";
+        const q = (url.searchParams.get("q") || "").trim();
+        const page = Math.max(0, Number(url.searchParams.get("p") || 0));
+        const limit = 40;
+        const [k, ins, list] = await Promise.all([
+          kpis(env),
+          insights(env),
+          listEnquiries(env, { days, status, q, limit, offset: page * limit }),
+        ]);
+        return new Response(
+          dashboard({ k, insights: ins, list, days, status, q, page, limit }),
+          { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
+        );
+      }
     }
 
-    if (url.pathname === "/wa/health") return json({ ok: true }, origin);
-
-    return new Response("Not found", { status: 404 });
+    return new Response("Not found\n", { status: 404, headers: { "content-type": "text/plain" } });
   },
 
   // Cloudflare Cron: drop anything past the retention window.
   async scheduled(_event, env) {
     const cutoff = Date.now() - RETENTION_DAYS * 86400000;
-    await env.DB.prepare("DELETE FROM wa_clicks WHERE ts < ?").bind(cutoff).run();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM visits WHERE ts < ?").bind(cutoff),
+      env.DB.prepare("DELETE FROM wa_clicks WHERE ts < ?").bind(cutoff),
+    ]);
   },
 };

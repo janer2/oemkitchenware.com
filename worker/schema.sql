@@ -1,6 +1,36 @@
--- One row per click on a contact link (WhatsApp), plus the page it came from.
--- Nothing here identifies a person on its own: sid is random per browser tab,
--- the IP is stored only as a salted hash, and the country comes from the edge.
+-- oemkitchenware.com enquiry backend.
+--
+-- Privacy shape, deliberate rather than accidental:
+--   * sid is generated per browser tab by the page script and dies with the tab;
+--     there is no cookie and no cross-site identifier;
+--   * the IP never leaves the Worker readable - only a salted SHA-256;
+--   * country/city come from Cloudflare's request.cf, so no GeoIP vendor;
+--   * rows older than the retention window are deleted nightly.
+--
+-- Apply with:
+--   wrangler d1 execute yongli_wa --remote --file=schema.sql
+--   wrangler d1 execute yongli_wa --local  --file=schema.sql
+
+-- Every page a visitor opened. This is what lets the dashboard answer "what did
+-- this buyer read before writing?" instead of guessing from the enquiry text.
+CREATE TABLE IF NOT EXISTS visits (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  sid       TEXT NOT NULL,
+  path      TEXT NOT NULL,
+  referrer  TEXT,
+  ts        INTEGER NOT NULL,
+  width     INTEGER,
+  lang      TEXT,
+  country   TEXT,
+  city      TEXT,
+  ua        TEXT,
+  ip_hash   TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_visits_sid ON visits (sid);
+CREATE INDEX IF NOT EXISTS idx_visits_ts  ON visits (ts);
+
+-- One row per click on a WhatsApp link.
 CREATE TABLE IF NOT EXISTS wa_clicks (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   sid       TEXT NOT NULL,
@@ -18,11 +48,32 @@ CREATE TABLE IF NOT EXISTS wa_clicks (
 CREATE INDEX IF NOT EXISTS idx_wa_sid ON wa_clicks (sid);
 CREATE INDEX IF NOT EXISTS idx_wa_ts  ON wa_clicks (ts);
 
--- When a buyer actually writes, paste the [sid] you see in their message here
--- and the click history for that enquiry appears. Kept in a separate table so
--- the click log stays anonymous if you never link it.
-CREATE TABLE IF NOT EXISTS wa_links (
-  sid        TEXT PRIMARY KEY,
-  enquiry_at INTEGER NOT NULL,
-  note       TEXT
+-- One row per enquiry. The email still goes out through Web3Forms; this table is
+-- the copy nobody can lose, and the only place the enquiry keeps its sid.
+CREATE TABLE IF NOT EXISTS inquiries (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  sid       TEXT,
+  name      TEXT,
+  email     TEXT,
+  company   TEXT,
+  phone     TEXT,
+  quantity  TEXT,
+  target    TEXT,
+  needed    TEXT,
+  note      TEXT,
+  subject   TEXT,
+  page      TEXT,
+  source    TEXT,
+  referrer  TEXT,
+  country   TEXT,
+  city      TEXT,
+  ua        TEXT,
+  ip_hash   TEXT,
+  ts        INTEGER NOT NULL,
+  status    TEXT DEFAULT 'new',
+  starred   INTEGER DEFAULT 0
 );
+
+CREATE INDEX IF NOT EXISTS idx_inq_ts    ON inquiries (ts);
+CREATE INDEX IF NOT EXISTS idx_inq_email ON inquiries (email);
+CREATE INDEX IF NOT EXISTS idx_inq_sid   ON inquiries (sid);
