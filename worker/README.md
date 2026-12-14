@@ -4,6 +4,21 @@ The site itself is static (GitHub Pages), so the dashboard cannot live on
 oemkitchenware.com. It lives here, in one Cloudflare Worker with one D1
 database, behind HTTP Basic auth.
 
+**Live since 2026-12-14**
+
+| | |
+| --- | --- |
+| Dashboard | <https://yongli-inq.yonglicc.workers.dev/admin> |
+| Health | <https://yongli-inq.yonglicc.workers.dev/health> |
+| Worker name | `yongli-inq` (account `55e91576b385a712051b840471b11087`) |
+| Database | `yongli_inq` → `82e64338-b1b8-41ad-be1a-819b4414387a` (WNAM) |
+| Login | user `yongli`, password set with `wrangler secret put ADMIN_PASS` |
+
+The plaintext password is in `worker/.admin-pass.txt` on the machine that
+deployed it. That file is git-ignored; it is not in the repo and not on
+Cloudflare. To change the password: `npx wrangler secret put ADMIN_PASS`,
+then delete the file.
+
 ## What the dashboard shows
 
 | On the dashboard | Where it comes from |
@@ -17,38 +32,41 @@ The email still leaves through Web3Forms from the browser. This database is the
 copy that cannot be lost, and the only place the enquiry keeps the session id
 that makes the trail possible.
 
-## Deploy (once)
+## Reaching it from mainland China
+
+`*.workers.dev` is answered with poisoned DNS and reset on the TLS handshake
+from mainland networks, so the dashboard needs a proxy to open from Huizhou
+(the buyer-facing beacons are sent by *visitors'* browsers and are unaffected).
+
+Two ways out, in order of effort:
+
+1. **Proxy** — open the dashboard with the same proxy you use for other blocked
+   sites. Nothing to change here.
+2. **Own subdomain** — delegate one subdomain of oemkitchenware.com to
+   Cloudflare (`inq.oemkitchenware.com`: add the two `NS` records Cloudflare
+   assigns for that zone at Aliyun), then attach it in the dashboard under
+   Workers → yongli-inq → Settings → Domains & Routes → Add custom domain.
+   The Worker then answers on `https://inq.oemkitchenware.com/admin`, which
+   resolves normally everywhere, and the same delegation can later serve
+   `cdn.oemkitchenware.com` for R2.
+
+Do not point a plain CNAME at `<worker>.workers.dev`: Cloudflare only issues the
+certificate for a custom domain on a zone it hosts.
+
+## Deploy / redeploy
 
 ```powershell
 cd C:\oemkitchenware\worker
-npm i                        # wrangler
-npx wrangler login           # opens a browser, click Allow
-npx wrangler d1 create yongli_inq
-```
-
-Paste the `database_id` it prints into `wrangler.toml`, then:
-
-```powershell
-npx wrangler d1 execute yongli_inq --remote --file=schema.sql
-npx wrangler secret put ADMIN_PASS     # pick a long password
-npx wrangler secret put ADMIN_USER     # optional, defaults to "yongli"
-npx wrangler secret put IP_SALT        # any long random string
+$env:CLOUDFLARE_API_TOKEN = (Get-Content .cf-token -Raw).Trim()
 npx wrangler deploy
 ```
 
-`deploy` prints the Worker URL, e.g.
-`https://yongli-inq.<your-subdomain>.workers.dev`.
+`wrangler.toml` pins `account_id`, `database_id` and `preview_urls = false`
+(versioned preview URLs are public and would expose `POST /inq`).
 
-Then wire the site to it — two edits, both a single string:
-
-1. `assets/js/wa-track.js` → `var API = "https://yongli-inq.<subdomain>.workers.dev";`
-2. `assets/js/inquiry.js` needs nothing: it reads that origin from `window.YL`.
-
-Commit and push. The dashboard is then at
-`https://yongli-inq.<subdomain>.workers.dev/admin`.
-
-Without a CF account token nothing here is deployed, and the site behaves exactly
-as it does today: forms deliver by email, no data is stored.
+The API token needs `Workers Scripts: Edit`, `D1: Edit`, `Account Settings: Read`,
+`User Details: Read` and `Memberships: Read`. It expires; regenerate it in
+My Profile → API Tokens and overwrite `.cf-token`.
 
 ## Local development
 
@@ -58,7 +76,7 @@ npx wrangler d1 execute yongli_inq --local --file=schema.sql
 # .dev.vars (git-ignored):
 #   ADMIN_USER=yongli
 #   ADMIN_PASS=devpass
-#   IP_SALT=devsalt
+#   IP_SALT=local-dev-salt
 npx wrangler dev --port 8787
 ```
 
@@ -84,11 +102,12 @@ GET  /health                                            -> {ok} + a DB round tri
 - No cookies. `sid` lives in `sessionStorage` for one tab and dies with it.
 - IPs are never stored readable — only a salted SHA-256 prefix.
 - Country and city come from Cloudflare's `request.cf`; no GeoIP vendor.
-- `visits` and `wa_clicks` older than 90 days are deleted by the cron handler.
-  `inquiries` are **not** deleted: they are business records. Delete them by hand
+- `visits` and `wa_clicks` older than 90 days are deleted by the cron handler
+  (`0 3 * * *` UTC).
+- `inquiries` are **not** deleted: they are business records. Delete them by hand
   if a buyer asks.
-- `/admin` is unauthenticated when `ADMIN_PASS` is unset — it returns 503 instead
-  of letting anyone in. Do not remove that check.
+- `/admin` is closed when `ADMIN_PASS` is unset — it returns 503 instead of
+  letting anyone in. Do not remove that check.
 
 ## Cost
 

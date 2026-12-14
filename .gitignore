@@ -40,3 +40,5 @@ worker/node_modules/
 worker/.wrangler/
 worker/.dev.vars
 .cf-token
+worker/.cf-token
+worker/.admin-pass.txt

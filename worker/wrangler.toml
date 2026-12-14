@@ -5,6 +5,10 @@ name = "yongli-inq"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
+# Versioned preview URLs are public and would let anyone POST to /inq, so off.
+preview_urls = false
+# Pinned so a deploy always lands in the intended account.
+account_id = "55e91576b385a712051b840471b11087"
 
 # The site is on GitHub Pages, so /admin cannot live on oemkitchenware.com
 # itself - it lives here, behind HTTP Basic auth. After the first deploy the
@@ -14,8 +18,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "yongli_inq"
-# Filled in by `wrangler d1 create yongli_inq` - paste the id it prints.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "82e64338-b1b8-41ad-be1a-819b4414387a"
 
 # Nightly retention sweep (90 days). 03:00 UTC = 11:00 in Huizhou.
 [triggers]

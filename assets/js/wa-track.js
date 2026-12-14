@@ -20,7 +20,7 @@
 (function () {
   "use strict";
 
-  var API = ""; // e.g. "https://yongli-egress.yoursubdomain.workers.dev"
+  var API = "https://yongli-inq.yonglicc.workers.dev";
   var KEY = "yl_sid";
 
   function sid() {
