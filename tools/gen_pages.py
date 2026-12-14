@@ -26,6 +26,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "catalog"
@@ -205,6 +206,16 @@ def esc(s):
             .replace('"', "&quot;"))
 
 
+def q(s):
+    """Percent-encode a value that sits inside a URL query (?text=, ?subject=).
+
+    esc() is the wrong tool there: it turns "&" into "&amp;", the browser turns
+    it back into "&", and the query splits on it - which is how "Coffee & Tea"
+    was sending WhatsApp half a sentence.
+    """
+    return quote(s, safe="")
+
+
 def clip(s, n):
     """Trim to n characters on a word boundary.
 
@@ -381,8 +392,8 @@ def page_html(cat, cat_dir, lf, cat_cover, cat_last, num_pages, doc, all_links):
   <p class="lede">{esc(desc)}</p>
   <div class="cta-row">
     <a class="cta primary" href="/?catalog={cid}&page={pg}">Open in 3D Flip Catalog ({n_pages} pages) &rarr;</a>
-    <a class="cta whatsapp" href="https://wa.me/8613824296558?text={esc('Hi, I am interested in ' + title + '. Please send me details.')}" target="_blank" rel="noopener">WhatsApp Us</a>
-    <a class="cta primary" href="mailto:info@yonglicc.com?subject={esc('Wholesale inquiry - ' + title)}">Email a Quote Request</a>
+    <a class="cta whatsapp" href="https://wa.me/8613824296558?text={q('Hi, I am interested in ' + title + '. Please send me details.')}" target="_blank" rel="noopener">WhatsApp Us</a>
+    <a class="cta primary" href="mailto:info@yonglicc.com?subject={q('Wholesale inquiry - ' + title)}">Email a Quote Request</a>
   </div>
   {stats}
   <div class="thumbs">{thumbs}</div>
@@ -504,7 +515,7 @@ def cat_hub_html(cat, cat_pages):
                      "<p class=\"block-sub\">Open a section for its products and codes, or click the page "
                      "number to jump straight into the flip-book at that page.</p>"
                      "<div class=\"range-grid\">" + items + "</div></section>") if _real_sections else ""
-    wa_text = esc(f"Hi, I am interested in the {cname} catalogue. Please send me details.")
+    wa_text = q(f"Hi, I am interested in the {cname} catalogue. Please send me details.")
     ld = {
         "@context": "https://schema.org", "@type": "BreadcrumbList",
         "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": nm,
@@ -549,7 +560,7 @@ def cat_hub_html(cat, cat_pages):
   <div class="cta-row">
     <a class="cta primary" href="/?catalog={cid}">Open in 3D Flip Catalog &rarr;</a>
     <a class="cta whatsapp" href="https://wa.me/8613824296558?text={wa_text}" target="_blank" rel="noopener">WhatsApp Us</a>
-    <a class="cta primary" href="mailto:info@yonglicc.com?subject={esc('Wholesale inquiry - ' + cname)}">Email a Quote Request</a>
+    <a class="cta primary" href="mailto:info@yonglicc.com?subject={q('Wholesale inquiry - ' + cname)}">Email a Quote Request</a>
   </div>
   <div class="thumbs"><figure><img src="{cover}" alt="{esc(cname)} catalogue cover"><figcaption>{esc(sub)} — catalogue cover</figcaption></figure></div>
   <section class="block">

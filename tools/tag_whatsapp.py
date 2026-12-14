@@ -36,7 +36,9 @@ DEFAULT_TEXT = "Hi Yongli, I would like a catalogue and a quote."
 # an href pointing at the bare number, with or without a query string
 LINK_RE = re.compile(r'href="(https://wa\.me/' + WA_NUM + r'[^"]*)"')
 JS_RE = re.compile(r"'https://wa\.me/" + WA_NUM + r"'")
-SKIP_DIRS = {"tools", "_incoming", "assets", ".git"}
+# _retired holds archived decks that are not served; touching them only makes
+# the diff noisy and they carry their own old, doubly-tagged links.
+SKIP_DIRS = {"tools", "_incoming", "assets", ".git", "_retired"}
 
 
 def page_ref(rel: Path) -> str:
@@ -56,21 +58,24 @@ def tagged_href(href: str, ref: str) -> str:
     if not href.startswith(BASE + "?"):
         return BASE + "?text=" + quote(DEFAULT_TEXT + " " + marker, safe="")
 
-    query = href[len(BASE) + 1:].replace("&amp;", "&")
-    parts = query.split("&") if query else []
-    out, has_text = [], False
-    for part in parts:
-        if part.startswith("text="):
-            text = unquote(part[5:])
-            if marker not in text:
-                text = text.rstrip() + " " + marker
-            out.append("text=" + quote(text, safe=""))
-            has_text = True
-        elif part:
-            out.append(part)
-    if not has_text:
-        out.append("text=" + quote(DEFAULT_TEXT + " " + marker, safe=""))
-    return BASE + "?" + "&".join(out)
+    rest = href[len(BASE) + 1:].replace("&amp;", "&")
+
+    # wa.me carries exactly one parameter, ?text=. So everything after the
+    # first "&" is still the message, not a second parameter. Splitting on "&"
+    # is what used to hand the tail of "Coffee & Tea" back to the page
+    # unencoded, which cut the buyer's prefilled message in half.
+    if rest.startswith("text="):
+        text = unquote(rest[5:])
+        # Any marker already in the message is removed and re-attached at the
+        # end. Older runs pushed it into the middle of the sentence whenever
+        # the name carried an "&" - "the Coffee (via ...)& Tea catalogue" -
+        # which reads like a typo in the buyer's WhatsApp box.
+        text = re.sub(r"\s*\(via [^)]*\)\s*", " ", text)
+        text = re.sub(r"\s{2,}", " ", text).strip()
+    else:
+        text = DEFAULT_TEXT
+    text = (text + " " + marker).strip() if text else marker
+    return BASE + "?text=" + quote(text, safe="")
 
 
 def main():

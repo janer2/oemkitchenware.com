@@ -38,7 +38,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from gen_pages import (  # noqa: E402  (same folder, single source of truth)
-    BRAND_LINE, CATS, ROOT, SITE, TEMPLATE_CSS, esc, slugify,
+    BRAND_LINE, CATS, ROOT, SITE, TEMPLATE_CSS, esc, q, slugify,
 )
 
 GUIDE_DIR = ROOT / "guides"
@@ -956,7 +956,7 @@ def cta_row(subject, wa_text):
             'Email a Quote Request</a>'
             '<a class="cta whatsapp" href="https://wa.me/8613824296558?text=%s" '
             'target="_blank" rel="noopener">WhatsApp Us</a>'
-            "</div>") % (esc(subject), esc(wa_text))
+            "</div>") % (q(subject), q(wa_text))
 
 
 def chip_row():
