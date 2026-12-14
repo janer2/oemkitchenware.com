@@ -93,7 +93,7 @@ td.n small{display:block;font-weight:400;color:#8b8577;font-size:11.5px}
 /* enquiry detail */
 .detail h1{font-size:1.15rem;margin-bottom:2px}
 .detail .sub{color:#8b8577;font-size:12.5px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
 .fields{padding:6px 0}
 .fields div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;padding:8px 16px;border-bottom:1px solid #f7f4ee}
 .fields div:last-child{border-bottom:0}
@@ -103,9 +103,9 @@ td.n small{display:block;font-weight:400;color:#8b8577;font-size:11.5px}
       margin:0 16px 14px;font-size:13.5px;line-height:1.7}
 .step{display:flex;gap:10px;padding:8px 16px;border-bottom:1px solid #f7f4ee;font-size:12.5px}
 .step:last-child{border-bottom:0}
-.step .tm{width:60px;color:#9a9384;flex:none;font-variant-numeric:tabular-nums}
-.step .pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.step .pt small{display:block;overflow:hidden;text-overflow:ellipsis}
+.step .tm{width:52px;color:#9a9384;flex:none;font-variant-numeric:tabular-nums}
+.step .pt{flex:1;min-width:0;line-height:1.45;overflow-wrap:anywhere}
+.step .pt small{display:block;color:#b3ab99}
 .step.wa{background:#f2faf4}
 .step.wa .pt b{color:#2e7d43}
 .acts{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #f0ece2;background:#fcfbf8}
@@ -277,8 +277,8 @@ export function enquiry(row, t) {
   const steps = (t.visits || [])
     .map(
       (v, i) => `<div class="step"><span class="tm">${fmt(v.ts, false)}</span>
-        <span class="pt">${esc(short(v.path, 90))}${
-        v.referrer ? `<small style="display:block;color:#b3ab99">from ${esc(short(v.referrer, 60))}</small>` : ""
+        <span class="pt">${esc(v.path)}${
+        v.referrer ? `<small>came from ${esc(short(v.referrer, 70))}</small>` : ""
       }</span>
         <span class="tm">${i === 0 ? "start" : "+" + Math.round((v.ts - t.visits[0].ts) / 60000) + "m"}</span></div>`
     )
@@ -287,7 +287,7 @@ export function enquiry(row, t) {
   const clicks = (t.clicks || [])
     .map(
       (c) => `<div class="step wa"><span class="tm">${fmt(c.ts, false)}</span>
-        <span class="pt"><b>WhatsApp opened</b> from ${esc(short(c.path, 70))}</span></div>`
+        <span class="pt"><b>WhatsApp opened</b><small>from ${esc(c.path)}</small></span></div>`
     )
     .join("");
 

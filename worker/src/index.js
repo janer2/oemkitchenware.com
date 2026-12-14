@@ -279,7 +279,8 @@ export default {
       if (!body) return empty(origin, 400);
       const email = clean(body.email, 200);
       const note = clean(body.note, 4000);
-      const qty = clean(body.qty, 120);
+      // "qty" is the form's name, "quantity" the column's; accept either.
+      const qty = clean(body.qty || body.quantity, 120);
       const subject = clean(body.subject, 200);
       if (!email || email.indexOf("@") < 1) return empty(origin, 400);
       if (!note && !qty && !subject) return empty(origin, 400);
