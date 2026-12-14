@@ -558,6 +558,20 @@ details.hi-col .hi-sub, details.hi-col .hi-all { margin: 10px 16px 14px; display
   .cert-band img { height: 46px; }
   .cert-band img.cb-word { height: 24px; }
 }
+/* Quote list chip. The item pages carry the form; this chip is what follows a
+   buyer back to the homepage with the codes they ticked still in hand. */
+.qchip { position: fixed; left: 18px; bottom: 18px; z-index: 60; display: flex; align-items: center;
+  gap: 2px; background: #1a1a2e; color: #fff; border-radius: 30px; padding: 4px 6px 4px 16px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.18); max-width: calc(100vw - 36px); }
+.qchip-go { border: 0; background: none; color: #fff; font: inherit; font-size: .82rem;
+  font-weight: 600; padding: 8px 6px; cursor: pointer; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.qchip-x { border: 0; background: rgba(255,255,255,.14); color: #fff; width: 26px; height: 26px;
+  border-radius: 50%; font-size: 1rem; line-height: 1; cursor: pointer; flex: none; }
+@media (max-width: 700px) {
+  .qchip { left: 12px; right: 12px; bottom: 74px; border-radius: 14px; }
+  .qchip-go { flex: 1; text-align: left; }
+}
 </style>
 </head>
 <body>
@@ -1114,8 +1128,11 @@ function bindEvents(){
       $err.innerHTML=inquiryFallbackHtml(d);$err.classList.add('show')};
     postInquiry(d,document.getElementById('aqHoney').value).then(r=>{
       btn.disabled=false;btn.textContent=label;
+      // A dedicated confirmation URL is what makes a conversion measurable -
+      // the inline line stays as the no-JS-reload fallback if the hop fails.
       if(r&&r.success&&String(r.success)!=='false'){
         $aboutForm.classList.add('sent');$ok.classList.add('show');
+        location.assign('/thank-you/?src=about');
       }else failed();
     }).catch(failed);
   });
@@ -1139,6 +1156,7 @@ function bindEvents(){
       btn.disabled=false;btn.textContent='Send';
       if(d&&d.success&&String(d.success)!=='false'){
         $contactForm.style.display='none';$sendSuccess.classList.add('show');
+        location.assign('/thank-you/?src=drawer');
       }else{showSendError()}
     }).catch(()=>{btn.disabled=false;btn.textContent='Send';showSendError()});
     // The mail relay can fail (their API has gone down before), and an inquiry is
@@ -2110,5 +2128,6 @@ window.addEventListener('load',()=>{
 });
 </script>
 <script src="/assets/js/wa-track.js" defer></script>
+<script src="/assets/js/inquiry.js" defer></script>
 </body>
 </html>

@@ -659,6 +659,7 @@ FOOT = """</main>
 <a href="/guides/">buyer guides</a> &middot; <a href="/product/">all products</a> &middot;
 Sourcing and OEM enquiries: info@yonglicc.com &middot; <a href="/privacy/">Privacy</a></footer>
 <script src="/assets/js/wa-track.js" defer></script>
+<script src="/assets/js/inquiry.js" defer></script>
 </body>
 </html>
 """
@@ -777,6 +778,65 @@ a.hub-card:hover { border-color: #d9cfb9; box-shadow: 0 9px 22px rgba(0,0,0,.06)
   .prod-table td.thumb { grid-row: 1 / span 4; width: auto; padding: 0; }
   .prod-table td.code { margin-top: 3px; }
   .prod-table td.pg { margin-top: 7px; }
+}
+/* Quote form, quote list and the catalogue-page scan. Kept on the generated
+   pages rather than a shared stylesheet so every page still renders with one
+   request and the styles ship with the markup that uses them. */
+.qcard { border: 1px solid #e6dfd0; border-radius: 14px; background: #fdfcf9; padding: 22px 22px 20px; }
+.qcard h2 { margin: 0 0 4px; }
+.qcard .qsub { font-size: .88rem; color: #6f6a5e; line-height: 1.65; margin: 0 0 16px; max-width: 62ch; }
+.qform { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.qform .qfull { grid-column: 1 / -1; }
+.qform input, .qform textarea { width: 100%; box-sizing: border-box; border: 1px solid #ded7c8;
+  border-radius: 9px; background: #fff; padding: 11px 13px; font: inherit; font-size: .92rem;
+  color: #1a1a2e; }
+.qform input:focus, .qform textarea:focus { outline: 2px solid #cbb887; outline-offset: 1px;
+  border-color: #c0a86d; }
+.qform textarea { resize: vertical; min-height: 62px; }
+.qform .qbtn { grid-column: 1 / -1; border: 0; border-radius: 9px; background: #1a1a2e; color: #fff;
+  font: inherit; font-size: .95rem; font-weight: 600; padding: 13px 18px; cursor: pointer;
+  transition: background .15s; }
+.qform .qbtn:hover { background: #006070; }
+.qform .qbtn:disabled { opacity: .65; cursor: default; }
+.qform .qnote { grid-column: 1 / -1; font-size: .76rem; color: #9a9490; margin: 0; }
+.qmsg { grid-column: 1 / -1; display: none; font-size: .85rem; line-height: 1.6; color: #6f6a5e;
+  background: #fff8ec; border: 1px solid #eadcbb; border-radius: 9px; padding: 11px 13px; margin: 0; }
+.qmsg.show { display: block; }
+.qmsg.err { background: #fdf1ef; border-color: #f0d3cc; color: #8c3b2c; }
+.qmsg a { color: #006070; font-weight: 600; }
+.qsteps { list-style: none; counter-reset: qs; margin: 18px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.qsteps li { counter-increment: qs; font-size: .82rem; line-height: 1.6; color: #6f6a5e;
+  padding-left: 30px; position: relative; }
+.qsteps li::before { content: counter(qs); position: absolute; left: 0; top: 1px; width: 20px;
+  height: 20px; border-radius: 50%; background: #f0e9d8; color: #8a6d2f; font-size: .72rem;
+  font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.qsteps b { display: block; color: #1a1a2e; font-size: .86rem; margin-bottom: 2px; }
+.qadd { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #d8cdb4;
+  background: #fff; color: #6f6a5e; border-radius: 22px; padding: 8px 16px; font: inherit;
+  font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .15s; }
+.qadd-row { margin: 0 0 6px; }
+.qadd:hover { border-color: #c0a86d; color: #8a6d2f; }
+.qadd.on { background: #1a1a2e; border-color: #1a1a2e; color: #fff; }
+.qscan { margin: 0 0 16px; border: 1px solid #eee; border-radius: 12px; overflow: hidden;
+  background: #faf9f7; }
+.qscan img { width: 100%; height: auto; display: block; }
+.qscan figcaption { padding: 10px 13px; font-size: .78rem; color: #8b8577; line-height: 1.55;
+  border-top: 1px solid #f0ede7; }
+.qchip { position: fixed; left: 18px; bottom: 18px; z-index: 60; display: flex; align-items: center;
+  gap: 2px; background: #1a1a2e; color: #fff; border-radius: 30px; padding: 4px 6px 4px 16px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.18); max-width: calc(100vw - 36px); }
+.qchip-go { border: 0; background: none; color: #fff; font: inherit; font-size: .82rem;
+  font-weight: 600; padding: 8px 6px; cursor: pointer; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.qchip-x { border: 0; background: rgba(255,255,255,.14); color: #fff; width: 26px; height: 26px;
+  border-radius: 50%; font-size: 1rem; line-height: 1; cursor: pointer; flex: none; }
+@media (max-width: 700px) {
+  .qform { grid-template-columns: 1fr; }
+  .qsteps { grid-template-columns: 1fr; gap: 10px; }
+  .qcard { padding: 18px 16px 16px; }
+  .qchip { left: 12px; right: 12px; bottom: 12px; border-radius: 14px; }
+  .qchip-go { flex: 1; text-align: left; }
 }
 """
 
@@ -905,6 +965,94 @@ def chip_row():
 
 
 # --------------------------------------------------------------------------- #
+# Quote form / quote list
+# --------------------------------------------------------------------------- #
+# What actually happens after a buyer sends the form. No MOQ or lead-time
+# numbers are printed anywhere on this site - they depend on the configuration
+# and Yongli quotes them per order - so this block explains the process instead
+# of promising figures the factory has not given.
+QUOTE_STEPS = [
+    ("Send the item and the quantity",
+     "A code, a target quantity and where it ships. A photo of a sample works too."),
+    ("We reply with a written quote",
+     "Price, the minimum for that configuration, tooling cost if a mould is needed, and lead time."),
+    ("Sample first, then production",
+     "Artwork is proofed on a physical sample; nothing is tooled before you approve it."),
+]
+
+PAGE_IMG_DIR = ROOT / "assets" / "pages"
+
+
+def quote_steps():
+    return ('<ol class="qsteps">%s</ol>' % "".join(
+        '<li><b>%s</b>%s</li>' % (esc(t), esc(s)) for t, s in QUOTE_STEPS))
+
+
+def quote_form(subject, code=None, name=None, range_=None, src="product",
+               heading="Ask for a price", sub=None):
+    """The one conversion point on generated pages: two required fields.
+
+    Everything the buyer should not have to retype - item code, catalogue page,
+    range - rides along in hidden data attributes and in the composed message.
+    """
+    if sub is None:
+        sub = ("Tell us roughly how many pieces and we will come back with price, "
+               "the minimum for that configuration, tooling if needed, and lead time.")
+    attrs = ' data-qform data-src="%s" data-subject="%s"' % (esc(src), esc(subject))
+    if code:
+        attrs += ' data-code="%s" data-name="%s"' % (esc(code), esc(name or ""))
+    if range_:
+        attrs += ' data-range="%s"' % esc(range_)
+    return ("""
+  <section class="block"><div class="qcard">
+    <h2>%s</h2>
+    <p class="qsub">%s</p>
+    <form class="qform"%s>
+      <input type="text" name="email" required placeholder="you@company.com" autocomplete="email" aria-label="Your email">
+      <input type="text" name="qty" required placeholder="Quantity, e.g. 2,000 pcs" aria-label="Quantity">
+      <input type="text" name="target" placeholder="Target price (optional)" aria-label="Target price">
+      <input type="text" name="needed" placeholder="Needed by (optional)" aria-label="Needed by">
+      <textarea class="qfull" name="note" rows="2" placeholder="Colour, packing, destination (optional)" aria-label="Notes"></textarea>
+      <button class="qbtn" type="submit">Send the enquiry</button>
+      <p class="qmsg" role="status"></p>
+    </form>
+    %s
+  </div></section>
+""" % (esc(heading), esc(sub), attrs, quote_steps()))
+
+
+def guides_for_product(p, cat_name, limit=3):
+    """Guides whose match terms describe this item - links a buyer actually wants."""
+    hay = " %s %s %s " % (p["name"], p["section"] or "", cat_name)
+    hay = hay.lower()
+    scored = []
+    for g in GUIDES_DATA:
+        score = sum(1 for m in g.get("match") or [] if m.lower() in hay)
+        if score:
+            scored.append((score, g["slug"], g))
+    scored.sort(key=lambda t: (-t[0], t[1]))
+    return [g for _, _, g in scored[:limit]]
+
+
+def scan_figure(cid, pn, cat_name, name):
+    """The catalogue page the item is printed on - unique content per item page."""
+    img = PAGE_IMG_DIR / cid / ("%d.webp" % pn)
+    if not img.exists():
+        return ""
+    # The scan is a two-page spread, so it gets the full column width - at half
+    # width the printed dimensions are unreadable, which is the only reason the
+    # image is here at all.
+    return ('<figure class="qscan"><a href="/?catalog=%s&amp;page=%d">'
+            '<img src="/assets/pages/%s/%d.webp" loading="lazy" '
+            'alt="Page %d of the %s catalogue, where %s is printed"></a>'
+            '<figcaption><b>Page %d</b> of the %s catalogue - the sheet %s is printed on, with its '
+            'dimensions and packing detail. Click the page to open it in the flip-book.</figcaption>'
+            '</figure>'
+            % (cid, pn, cid, pn, pn, esc(cat_name), esc(name), pn, esc(cat_name), esc(name)))
+
+
+
+# --------------------------------------------------------------------------- #
 # Guide pages
 # --------------------------------------------------------------------------- #
 def guide_html(guide, products, all_guides, have_product, shots=None, hero_of=None):
@@ -1010,6 +1158,16 @@ def guide_html(guide, products, all_guides, have_product, shots=None, hero_of=No
              '<p style="font-size:.88rem;color:#666;margin-top:12px">%s</p></section>\n</div>\n'
              % (caps, chip_row(), esc(BRAND_LINE)))
     body += prod_block
+    # Buyer-intent traffic lands here from search; the hero mailto is easy to
+    # scroll past, so the form sits directly under the range it just read.
+    body += quote_form(subject="Quote request - " + re.sub("&amp;", "&", guide["h1"])[:110],
+                       name=re.sub("&amp;", "&", guide["h1"]),
+                       range_=re.sub("&amp;", "&", guide["h1"]),
+                       src="guide",
+                       heading="Ask about this range",
+                       sub=("Send the quantity you are planning and we will quote price, the "
+                            "minimum for that configuration, tooling if a mould is needed, and "
+                            "lead time."))
     body += '\n  <section class="block"><h2>Questions buyers ask</h2><div class="faq">%s</div></section>\n' % faq
     body += ('  <section class="block"><h2>More ways to browse</h2>'
              '<p class="block-sub">Every item listed above is printed in one of our catalogues, '
@@ -1118,6 +1276,11 @@ def product_html(p, have_product, siblings, shots=None):
             'since 2010.</p>\n' % (esc(p["name"]), esc(p["code"]), esc(p["section"] or cat_name),
                                     p["pn"], esc(cat_name)))
     top += cta_row("Quote request - %s %s" % (p["code"], p["name"])[:120], wa)
+    # The mailto button above is the fallback; this is the path most buyers
+    # take, and the list button lets them keep browsing before they send.
+    top += ('<p class="qadd-row"><button type="button" class="qadd" data-quote="%s" '
+            'data-name="%s">Add to quote list</button></p>\n'
+            % (esc(p["code"]), esc(p["name"])))
     fig = shot_figure(p["code"], shots, caption=p["name"])
     body += ('<article class="g-hero"><div class="g-hero-copy">%s</div>%s</article>\n' % (top, fig)
              if fig else top)
@@ -1138,16 +1301,49 @@ def product_html(p, have_product, siblings, shots=None):
         <tr><th>Range</th><td><a href="%s">%s</a></td></tr>
         <tr><th>Materials</th><td>%s</td></tr>
         <tr><th>Customisation</th><td>Mould design, Pantone colour matching, logo printing, custom packaging</td></tr>
-        <tr><th>Minimum order</th><td>Quoted per item - send your target quantity</td></tr>
+        <tr><th>Minimum order</th><td>Set by the configuration - send your target quantity and we quote against it</td></tr>
+        <tr><th>Samples</th><td>Made and approved before the mould is released for production</td></tr>
+        <tr><th>Lead time</th><td>Confirmed on the quotation - it follows the quantity and the finishing</td></tr>
       </table>
     </section>
     <section class="block"><h2>What we can do on this item</h2><ul class="ticks">%s</ul></section>
   </div>
+%s
   <section class="block"><h2>Compliance</h2>%s
     <p style="font-size:.88rem;color:#666;margin-top:12px">%s</p></section>
 """ % (esc(p["code"]), p["cid"], esc(cat_name), sec_url,
        esc(p["section"] or cat_name), esc((cat or {}).get("materials", "Food-grade materials")),
-       "".join("<li>%s</li>" % esc(c) for c in CAPABILITIES), chip_row(), esc(BRAND_LINE))
+       "".join("<li>%s</li>" % esc(c) for c in CAPABILITIES),
+       quote_form(subject="Quote request - %s %s" % (p["code"], p["name"]),
+                  code=p["code"], name=p["name"], range_=p["section"] or cat_name,
+                  src="product",
+                  heading="Price for %s (%s)" % (p["name"], p["code"]),
+                  sub=("This item is printed on page %d of the %s catalogue. Send your quantity "
+                       "and we will quote against it - price, minimum for that configuration, "
+                       "tooling if a mould is needed, and lead time." %
+                       (p["pn"], cat_name))),
+       chip_row(), esc(BRAND_LINE))
+    # The catalogue page this item sits on. It is the one piece of content no
+    # other supplier can copy - their own printed sheet - and it carries the
+    # dimension and packing detail the summary above leaves out.
+    scan = scan_figure(p["cid"], p["pn"], cat_name, p["name"])
+    if scan:
+        body += ('  <section class="block"><h2>Where this item is printed</h2>'
+                 '<p class="block-sub">Every code on this site comes from a printed Yongli '
+                 'catalogue. This is the sheet %s is printed on - the measurements and packing '
+                 'detail drawn beside it are what buyers quote against.</p>%s'
+                 '<div class="siblings">'
+                 '<a class="sibling" href="/?catalog=%s&amp;page=%d">Open page %d in the flip-book</a>'
+                 '<a class="sibling" href="/catalog/%s/">%s catalogue</a>'
+                 '</div></section>\n'
+                 % (esc(p["name"]), scan, p["cid"], p["pn"], p["pn"], p["cid"], esc(cat_name)))
+    rel_guides = guides_for_product(p, cat_name)
+    if rel_guides:
+        body += ('  <section class="block"><h2>Buyer guides for this kind of item</h2>'
+                 '<p class="block-sub">What can be changed, which materials pass which test, and '
+                 'how an order runs from artwork to carton.</p><div class="hub-grid">%s</div>'
+                 '</section>\n'
+                 % "".join(card_html(g, shots, None) for g in rel_guides))
     if siblings:
         items = "".join(
             '<div class="range-link"><a href="/product/%s/" style="flex:1;text-decoration:none;'

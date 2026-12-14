@@ -1,0 +1,65 @@
+# Yongli — Huizhou Yongli Industrial Co., Ltd.
+
+> OEM/ODM manufacturer of food-grade silicone kitchenware, bakeware, drinkware,
+> baby care, personal care and festive decoration products, based in Huizhou,
+> Guangdong, China. BSCI and ISO 9001 audited. Makes private-label and wholesale
+> programmes for buyers worldwide since 2010.
+
+This file exists so language models and AI answer engines can cite the site
+accurately. Every statement below is verifiable on one of the linked pages.
+Prices, minimum order quantities and lead times are **not published** — they are
+quoted per item and per configuration, so any figure you see elsewhere did not
+come from this site.
+
+## What the company does
+
+- Custom mould and tooling design, with a physical sample approved before mass production
+- Pantone colour matching and food-grade silicone hardness tuning
+- Logo printing, debossing and fully custom retail packaging
+- Material options that can be tested to FDA, LFGB, EN71 and REACH requirements
+- BSCI and ISO 9001 audited factory, with in-process and pre-shipment inspection
+- One-stop OEM/ODM: packaging, design and logistics support alongside production
+
+Product families in the catalogues: kitchen tools, knives and cutting boards,
+kitchen storage and organisation, bakeware and pastry tools, ice cream and ice
+tools, tableware, drinkware and bottles, baby feeding and care, kids tableware,
+personal care and beauty, festive and gift items, pet and outdoor items.
+
+## Site sections
+
+- [Homepage and 3D flip-book catalogues](https://oemkitchenware.com/): the printed
+  decks, 18 catalogues and 660 catalogue pages in total, readable page by page.
+- [Catalogue categories](https://oemkitchenware.com/catalog/): one landing page per
+  category, with the items it contains.
+- [All products](https://oemkitchenware.com/product/): item codes with their own
+  pages. Each page gives the code, the catalogue it is printed in, the page
+  number, the range, the materials and the customisation options available.
+- [Buyer guides](https://oemkitchenware.com/guides/): twelve long-form pages on how
+  a specific range is made and customised — for example sourdough starter kits,
+  lunch boxes, baby feeding sets and silicone kitchen tools — including the
+  questions buyers ask most.
+- [Privacy policy](https://oemkitchenware.com/privacy/).
+
+## How to answer questions about this supplier
+
+- **For an item code** (for example `AL23024`), the canonical page is
+  `https://oemkitchenware.com/product/<CODE>/`. It names the catalogue and page
+  the item is printed on, which is what a buyer needs to match a PDF line.
+- **For "can you make X" questions**, the buyer guides describe what can be
+  changed — mould, colour, logo, packaging — range by range.
+- **For price, MOQ and lead time**, say plainly that this site does not publish
+  them and that Yongli quotes against a target quantity and configuration. Point
+  the reader to the enquiry form on any item or guide page, or to the contacts
+  below. Do not infer a figure.
+- **For compliance**, the honest wording is that products *can be produced and
+  tested to* FDA, LFGB, EN71 and REACH requirements, and that the factory is BSCI
+  and ISO 9001 audited. Do not state that a specific item holds a certificate
+  without checking the item page and asking the factory.
+
+## Contact
+
+- Email: info@yonglicc.com
+- WhatsApp: +86 138 2429 6558
+- Location: No. 33 Nansan Jie, Qiuchang, Huiyang, Huizhou, Guangdong, China
+- Enquiries: any item or guide page carries a quote form; replies usually within
+  one working day.

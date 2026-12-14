@@ -272,6 +272,65 @@ a.hub-card:hover { border-color: #d9cfb9; box-shadow: 0 9px 22px rgba(0,0,0,.06)
   .prod-table td.code { margin-top: 3px; }
   .prod-table td.pg { margin-top: 7px; }
 }
+/* Quote form, quote list and the catalogue-page scan. Kept on the generated
+   pages rather than a shared stylesheet so every page still renders with one
+   request and the styles ship with the markup that uses them. */
+.qcard { border: 1px solid #e6dfd0; border-radius: 14px; background: #fdfcf9; padding: 22px 22px 20px; }
+.qcard h2 { margin: 0 0 4px; }
+.qcard .qsub { font-size: .88rem; color: #6f6a5e; line-height: 1.65; margin: 0 0 16px; max-width: 62ch; }
+.qform { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.qform .qfull { grid-column: 1 / -1; }
+.qform input, .qform textarea { width: 100%; box-sizing: border-box; border: 1px solid #ded7c8;
+  border-radius: 9px; background: #fff; padding: 11px 13px; font: inherit; font-size: .92rem;
+  color: #1a1a2e; }
+.qform input:focus, .qform textarea:focus { outline: 2px solid #cbb887; outline-offset: 1px;
+  border-color: #c0a86d; }
+.qform textarea { resize: vertical; min-height: 62px; }
+.qform .qbtn { grid-column: 1 / -1; border: 0; border-radius: 9px; background: #1a1a2e; color: #fff;
+  font: inherit; font-size: .95rem; font-weight: 600; padding: 13px 18px; cursor: pointer;
+  transition: background .15s; }
+.qform .qbtn:hover { background: #006070; }
+.qform .qbtn:disabled { opacity: .65; cursor: default; }
+.qform .qnote { grid-column: 1 / -1; font-size: .76rem; color: #9a9490; margin: 0; }
+.qmsg { grid-column: 1 / -1; display: none; font-size: .85rem; line-height: 1.6; color: #6f6a5e;
+  background: #fff8ec; border: 1px solid #eadcbb; border-radius: 9px; padding: 11px 13px; margin: 0; }
+.qmsg.show { display: block; }
+.qmsg.err { background: #fdf1ef; border-color: #f0d3cc; color: #8c3b2c; }
+.qmsg a { color: #006070; font-weight: 600; }
+.qsteps { list-style: none; counter-reset: qs; margin: 18px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.qsteps li { counter-increment: qs; font-size: .82rem; line-height: 1.6; color: #6f6a5e;
+  padding-left: 30px; position: relative; }
+.qsteps li::before { content: counter(qs); position: absolute; left: 0; top: 1px; width: 20px;
+  height: 20px; border-radius: 50%; background: #f0e9d8; color: #8a6d2f; font-size: .72rem;
+  font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.qsteps b { display: block; color: #1a1a2e; font-size: .86rem; margin-bottom: 2px; }
+.qadd { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #d8cdb4;
+  background: #fff; color: #6f6a5e; border-radius: 22px; padding: 8px 16px; font: inherit;
+  font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .15s; }
+.qadd-row { margin: 0 0 6px; }
+.qadd:hover { border-color: #c0a86d; color: #8a6d2f; }
+.qadd.on { background: #1a1a2e; border-color: #1a1a2e; color: #fff; }
+.qscan { margin: 0 0 16px; border: 1px solid #eee; border-radius: 12px; overflow: hidden;
+  background: #faf9f7; }
+.qscan img { width: 100%; height: auto; display: block; }
+.qscan figcaption { padding: 10px 13px; font-size: .78rem; color: #8b8577; line-height: 1.55;
+  border-top: 1px solid #f0ede7; }
+.qchip { position: fixed; left: 18px; bottom: 18px; z-index: 60; display: flex; align-items: center;
+  gap: 2px; background: #1a1a2e; color: #fff; border-radius: 30px; padding: 4px 6px 4px 16px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.18); max-width: calc(100vw - 36px); }
+.qchip-go { border: 0; background: none; color: #fff; font: inherit; font-size: .82rem;
+  font-weight: 600; padding: 8px 6px; cursor: pointer; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.qchip-x { border: 0; background: rgba(255,255,255,.14); color: #fff; width: 26px; height: 26px;
+  border-radius: 50%; font-size: 1rem; line-height: 1; cursor: pointer; flex: none; }
+@media (max-width: 700px) {
+  .qform { grid-template-columns: 1fr; }
+  .qsteps { grid-template-columns: 1fr; gap: 10px; }
+  .qcard { padding: 18px 16px 16px; }
+  .qchip { left: 12px; right: 12px; bottom: 12px; border-radius: 14px; }
+  .qchip-go { flex: 1; text-align: left; }
+}
 </style>
 </head>
 <body>
@@ -288,7 +347,8 @@ a.hub-card:hover { border-color: #d9cfb9; box-shadow: 0 9px 22px rgba(0,0,0,.06)
 <main class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rarr; <a href="/catalog/">Categories</a> &rarr; <a href="/catalog/kitchen-tools/">Kitchen Tools</a> &rarr; <span>Double Ended Spatula</span></nav><p class="g-eyebrow">Catalogue item AL25017</p><h1>Double Ended Spatula</h1>
 <p class="lede">Double Ended Spatula is catalogue item <strong>AL25017</strong> in the Tongs &amp; Turners range, printed on page 7 of the Kitchen Tools catalogue. Yongli is a BSCI &amp; ISO 9001 certified OEM/ODM manufacturer in Huizhou, China, producing for private-label and wholesale programmes since 2010.</p>
-<div class="cta-row"><a class="cta primary" href="mailto:info@yonglicc.com?subject=Quote request - AL25017 Double Ended Spatula">Email a Quote Request</a><a class="cta whatsapp" href="https://wa.me/8613824296558?text=Hi%2C%20I%20would%20like%20a%20quote%20for%20Double%20Ended%20Spatula%20%28AL25017%29.%20%28via%20oemkitchenware.com%2Fproduct%2FAL25017%29" target="_blank" rel="noopener">WhatsApp Us</a></div>
+<div class="cta-row"><a class="cta primary" href="mailto:info@yonglicc.com?subject=Quote request - AL25017 Double Ended Spatula">Email a Quote Request</a><a class="cta whatsapp" href="https://wa.me/8613824296558?text=Hi%2C%20I%20would%20like%20a%20quote%20for%20Double%20Ended%20Spatula%20%28AL25017%29.%20%28via%20oemkitchenware.com%2Fproduct%2FAL25017%29" target="_blank" rel="noopener">WhatsApp Us</a></div><p class="qadd-row"><button type="button" class="qadd" data-quote="AL25017" data-name="Double Ended Spatula">Add to quote list</button></p>
+
   <div class="stat-strip">
     <div class="stat"><span class="k">Product code</span><span class="v">AL25017</span></div>
     <div class="stat"><span class="k">Catalogue</span><span class="v sm">Kitchen Tools</span></div>
@@ -304,13 +364,33 @@ a.hub-card:hover { border-color: #d9cfb9; box-shadow: 0 9px 22px rgba(0,0,0,.06)
         <tr><th>Range</th><td><a href="/catalog/kitchen-tools/tongs-and-turners/">Tongs &amp; Turners</a></td></tr>
         <tr><th>Materials</th><td>Food-grade materials</td></tr>
         <tr><th>Customisation</th><td>Mould design, Pantone colour matching, logo printing, custom packaging</td></tr>
-        <tr><th>Minimum order</th><td>Quoted per item - send your target quantity</td></tr>
+        <tr><th>Minimum order</th><td>Set by the configuration - send your target quantity and we quote against it</td></tr>
+        <tr><th>Samples</th><td>Made and approved before the mould is released for production</td></tr>
+        <tr><th>Lead time</th><td>Confirmed on the quotation - it follows the quantity and the finishing</td></tr>
       </table>
     </section>
     <section class="block"><h2>What we can do on this item</h2><ul class="ticks"><li>Custom mould and tooling design, with samples before mass production</li><li>Pantone colour matching and food-grade silicone hardness tuning</li><li>Logo printing, debossing and fully custom retail packaging</li><li>Material options tested to FDA, LFGB, EN71 and REACH</li><li>BSCI and ISO 9001 audited factory with in-process and pre-shipment inspection</li><li>One-stop OEM/ODM, packaging, design and logistics support</li></ul></section>
   </div>
+
+  <section class="block"><div class="qcard">
+    <h2>Price for Double Ended Spatula (AL25017)</h2>
+    <p class="qsub">This item is printed on page 7 of the Kitchen Tools catalogue. Send your quantity and we will quote against it - price, minimum for that configuration, tooling if a mould is needed, and lead time.</p>
+    <form class="qform" data-qform data-src="product" data-subject="Quote request - AL25017 Double Ended Spatula" data-code="AL25017" data-name="Double Ended Spatula" data-range="Tongs &amp; Turners">
+      <input type="text" name="email" required placeholder="you@company.com" autocomplete="email" aria-label="Your email">
+      <input type="text" name="qty" required placeholder="Quantity, e.g. 2,000 pcs" aria-label="Quantity">
+      <input type="text" name="target" placeholder="Target price (optional)" aria-label="Target price">
+      <input type="text" name="needed" placeholder="Needed by (optional)" aria-label="Needed by">
+      <textarea class="qfull" name="note" rows="2" placeholder="Colour, packing, destination (optional)" aria-label="Notes"></textarea>
+      <button class="qbtn" type="submit">Send the enquiry</button>
+      <p class="qmsg" role="status"></p>
+    </form>
+    <ol class="qsteps"><li><b>Send the item and the quantity</b>A code, a target quantity and where it ships. A photo of a sample works too.</li><li><b>We reply with a written quote</b>Price, the minimum for that configuration, tooling cost if a mould is needed, and lead time.</li><li><b>Sample first, then production</b>Artwork is proofed on a physical sample; nothing is tooled before you approve it.</li></ol>
+  </div></section>
+
   <section class="block"><h2>Compliance</h2><div class="chips"><span class="chip">BSCI</span><span class="chip">ISO 9001</span><span class="chip">FDA</span><span class="chip">LFGB</span><span class="chip">EN71</span><span class="chip">REACH</span><span class="chip">RoHS</span></div>
     <p style="font-size:.88rem;color:#666;margin-top:12px">BSCI &amp; ISO 9001 certified OEM/ODM manufacturer since 2010. Serving customers in 34 countries with one-stop OEM, packaging, design and logistics. Vision: Make Globe Trade Easy.</p></section>
+  <section class="block"><h2>Where this item is printed</h2><p class="block-sub">Every code on this site comes from a printed Yongli catalogue. This is the sheet Double Ended Spatula is printed on - the measurements and packing detail drawn beside it are what buyers quote against.</p><figure class="qscan"><a href="/?catalog=kitchen-tools&amp;page=7"><img src="/assets/pages/kitchen-tools/7.webp" loading="lazy" alt="Page 7 of the Kitchen Tools catalogue, where Double Ended Spatula is printed"></a><figcaption><b>Page 7</b> of the Kitchen Tools catalogue - the sheet Double Ended Spatula is printed on, with its dimensions and packing detail. Click the page to open it in the flip-book.</figcaption></figure><div class="siblings"><a class="sibling" href="/?catalog=kitchen-tools&amp;page=7">Open page 7 in the flip-book</a><a class="sibling" href="/catalog/kitchen-tools/">Kitchen Tools catalogue</a></div></section>
+  <section class="block"><h2>Buyer guides for this kind of item</h2><p class="block-sub">What can be changed, which materials pass which test, and how an order runs from artwork to carton.</p><div class="hub-grid"><a class="hub-card" href="/guides/bbq-grill-accessories-manufacturer/"><h3>BBQ &amp; Grill Accessories Manufacturer</h3><p>OEM manufacturer of BBQ grill tool sets, basting brushes, spatulas, gloves and prep tubs. Stainless steel and heat-resistant silicone, custom branded sets.</p><span class="more">Read the guide &rarr;</span></a><a class="hub-card" href="/guides/kitchen-gadgets-manufacturer/"><h3>Kitchen Gadgets &amp; Kitchen Accessories Manufacturer</h3><p>OEM/ODM manufacturer of kitchen gadgets and accessories - utensils, scissors, openers, measuring tools - in silicone, stainless steel and BPA-free plastic.</p><span class="more">Read the guide &rarr;</span></a></div></section>
   <section class="block"><h2>More items in Tongs &amp; Turners</h2><p class="block-sub">Same range, same materials and compliance route.</p><div class="range-grid"><div class="range-link"><a href="/product/HL23013/" style="flex:1;text-decoration:none;color:#1a1a2e">Silicone Long Spatula</a><span class="pg">HL23013</span></div><div class="range-link"><a href="/product/AL25112/" style="flex:1;text-decoration:none;color:#1a1a2e">Torch Spatula</a><span class="pg">AL25112</span></div><div class="range-link"><a href="/product/AL24117/" style="flex:1;text-decoration:none;color:#1a1a2e">Silicone Spatula with Clear Handle</a><span class="pg">AL24117</span></div></div></section>
   <section class="block"><h2>Keep browsing</h2><div class="siblings"><a class="sibling" href="/product/">All products</a><a class="sibling" href="/guides/">Buyer guides</a><a class="sibling" href="/catalog/">Categories</a><a class="sibling" href="/catalog/kitchen-tools/">Kitchen Tools catalogue</a><a class="sibling" href="/catalog/kitchen-tools/tongs-and-turners/">Tongs &amp; Turners range</a></div></section>
 </main>
@@ -319,5 +399,6 @@ a.hub-card:hover { border-color: #d9cfb9; box-shadow: 0 9px 22px rgba(0,0,0,.06)
 <a href="/guides/">buyer guides</a> &middot; <a href="/product/">all products</a> &middot;
 Sourcing and OEM enquiries: info@yonglicc.com &middot; <a href="/privacy/">Privacy</a></footer>
 <script src="/assets/js/wa-track.js" defer></script>
+<script src="/assets/js/inquiry.js" defer></script>
 </body>
 </html>
