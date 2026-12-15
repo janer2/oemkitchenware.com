@@ -1017,10 +1017,11 @@ def quote_form(subject, code=None, name=None, range_=None, src="product",
     <h2>%s</h2>
     <p class="qsub">%s</p>
     <form class="qform"%s>
+      <input type="text" name="name" required placeholder="Your name" autocomplete="name" aria-label="Your name">
       <input type="text" name="email" required placeholder="you@company.com" autocomplete="email" aria-label="Your email">
       <input type="text" name="qty" required placeholder="Quantity, e.g. 2,000 pcs" aria-label="Quantity">
       <input type="text" name="target" placeholder="Target price (optional)" aria-label="Target price">
-      <input type="text" name="needed" placeholder="Needed by (optional)" aria-label="Needed by">
+      <input type="text" class="qfull" name="needed" placeholder="Needed by (optional)" aria-label="Needed by">
       <textarea class="qfull" name="note" rows="2" placeholder="Colour, packing, destination (optional)" aria-label="Notes"></textarea>
       <button class="qbtn" type="submit">Send the enquiry</button>
       <p class="qmsg" role="status"></p>

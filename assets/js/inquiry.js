@@ -216,7 +216,8 @@
   }
 
   function fallback(form, d) {
-    var body = asMessage(d) + '\n\nReply to: ' + d.email;
+    var body = asMessage(d) + '\n\n' + (d.name ? 'Name: ' + d.name + '\n' : '') +
+      'Reply to: ' + d.email;
     var mail = 'mailto:info@yonglicc.com?subject=' +
       encodeURIComponent(d.subject) + '&body=' + encodeURIComponent(body);
     var wa = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(body);
@@ -236,6 +237,13 @@
         var box = $('.qmsg', form);
         var btn = $('.qbtn', form);
         if (box) box.className = 'qmsg';
+        if (!d.name) {
+          if (box) {
+            box.className = 'qmsg show err';
+            box.textContent = 'Please tell us who we are quoting for.';
+          }
+          return;
+        }
         if (!d.email || d.email.indexOf('@') < 1 || !d.qty) {
           if (box) {
             box.className = 'qmsg show err';
@@ -268,9 +276,7 @@
             from_name: 'oemkitchenware.com',
             email: d.email,
             replyto: d.email,
-            name: '(quote form)',
-            phone: '-',
-            company: '',
+            name: d.name,
             message: msg,
             botcheck: ''
           })
