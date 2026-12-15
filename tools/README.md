@@ -241,11 +241,47 @@ from the sitemap. Run it before every push.
 5. Run `python tools/gen_guide_images.py` — the item photos the guide and
    product pages show (needs step 4: it crops from the rendered pages).
 6. Run `python tools/gen_seo_pages.py` — product pages, guides, merged sitemap.
-7. Run `python tools/check_seo_pages.py` and `python tools/check_reader_js.py`,
+7. Run the three post-processing passes below — they rewrite the pages the
+   generators just wrote.
+8. Run `python tools/check_seo_pages.py` and `python tools/check_reader_js.py`,
    then review `git status`, commit and push — GitHub Pages serves the update.
 
 `gen_pages.py` rewrites `sitemap.xml` from scratch, so always run
 `gen_seo_pages.py` after it, never before.
+
+## Post-processing passes
+
+The generators write markup; these three fix up what only makes sense once
+every page exists. They are separate because each is idempotent and safe to
+re-run on its own, and because `gen_pages.py`/`gen_seo_pages.py` each rewrite
+sitemap.xml, so the last word on that file has to come after both.
+
+Run them in this order, after step 6 above:
+
+    python tools/tag_whatsapp.py       # (via oemkitchenware.com/<path>) in every wa.me text
+    python tools/inject_okki.py        # okki (Xiaoman) tracking block, before </body>
+    python tools/stamp_sitemap.py      # <lastmod> on every sitemap entry
+
+- **`tag_whatsapp.py`** — WhatsApp reports nothing about where a chat started,
+  so the prefilled message carries a `(via host/path)` marker, derived from the
+  file's own location. It replaces any marker already present rather than
+  appending, so it can be re-run freely. 404.html and `_retired/` are skipped.
+- **`inject_okki.py`** — the Xiaoman CRM block the store's "绑定网站" dialog
+  hands over (site id `368302-34969`). The same block is in the page templates,
+  so a rebuild keeps it; this sweep covers hand-written pages and repairs.
+  `404.html` is skipped on purpose: it fires on every URL a crawler invents,
+  which would bury real pageviews under junk paths.
+- **`stamp_sitemap.py`** — dates each URL from the **last git commit that
+  touched its file**, not from mtime, because the generators rewrite every page
+  on each run and a lastmod that always says "today" teaches Google to ignore
+  the field.
+
+## Third-party scripts
+
+Exactly one page fetches code from a domain we do not serve: the okki analytics
+script at `tfile.xiaoman.cn`. `privacy/index.html` describes it in §2.4 and
+§3 — if that script is ever removed or replaced, those two sections and the
+"Last updated" date need to change with it.
 
 ## Keeping handwritten copy
 

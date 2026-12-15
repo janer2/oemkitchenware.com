@@ -420,6 +420,12 @@ def page_html(cat, cat_dir, lf, cat_cover, cat_last, num_pages, doc, all_links):
 </main>
 <footer class="foot">&copy; 2026 Huizhou Yongli Industrial Co., Ltd. All rights reserved. <a href="/">Back to 3D catalog</a> &middot; <a href="/privacy/">Privacy</a></footer>
 <script src="/assets/js/wa-track.js" defer></script>
+<script>
+  window.okkiConfigs = window.okkiConfigs || [];
+  function okkiAdd() { okkiConfigs.push(arguments); };
+  okkiAdd("analytics", { siteId: "368302-34969", gId: "" });
+</script>
+<script async src="//tfile.xiaoman.cn/okki/analyze.js?id=368302-34969-"></script>
 </body>
 </html>
 """
@@ -468,6 +474,12 @@ def hub_html(cats_built):
 </main>
 <footer class="foot">&copy; 2026 Huizhou Yongli Industrial Co., Ltd. <a href="/">Back to 3D catalog</a> &middot; <a href="/privacy/">Privacy</a></footer>
 <script src="/assets/js/wa-track.js" defer></script>
+<script>
+  window.okkiConfigs = window.okkiConfigs || [];
+  function okkiAdd() { okkiConfigs.push(arguments); };
+  okkiAdd("analytics", { siteId: "368302-34969", gId: "" });
+</script>
+<script async src="//tfile.xiaoman.cn/okki/analyze.js?id=368302-34969-"></script>
 </body>
 </html>
 """
@@ -593,6 +605,12 @@ def cat_hub_html(cat, cat_pages):
 </main>
 <footer class="foot">&copy; 2026 Huizhou Yongli Industrial Co., Ltd. All rights reserved. <a href="/">Back to 3D catalog</a> &middot; <a href="/privacy/">Privacy</a></footer>
 <script src="/assets/js/wa-track.js" defer></script>
+<script>
+  window.okkiConfigs = window.okkiConfigs || [];
+  function okkiAdd() { okkiConfigs.push(arguments); };
+  okkiAdd("analytics", { siteId: "368302-34969", gId: "" });
+</script>
+<script async src="//tfile.xiaoman.cn/okki/analyze.js?id=368302-34969-"></script>
 </body>
 </html>
 """

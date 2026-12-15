@@ -660,6 +660,12 @@ FOOT = """</main>
 Sourcing and OEM enquiries: info@yonglicc.com &middot; <a href="/privacy/">Privacy</a></footer>
 <script src="/assets/js/wa-track.js" defer></script>
 <script src="/assets/js/inquiry.js" defer></script>
+<script>
+  window.okkiConfigs = window.okkiConfigs || [];
+  function okkiAdd() { okkiConfigs.push(arguments); };
+  okkiAdd("analytics", { siteId: "368302-34969", gId: "" });
+</script>
+<script async src="//tfile.xiaoman.cn/okki/analyze.js?id=368302-34969-"></script>
 </body>
 </html>
 """
@@ -877,11 +883,14 @@ def shot_figure(code, shots, caption=None):
         return ""
     m = shots[code]
     cat = CAT_BY_ID.get(m["c"])
-    src_name = cat["name"] if cat else m["c"]
     cap = caption or m["n"]
-    return ('<figure class="g-shot">%s<figcaption><b>%s</b>%s &middot; %s, p.%d</figcaption>'
-            '</figure>' % (shot_img(code, shots, alt=cap), esc(code), esc(cap),
-                           esc(src_name), m["p"]))
+    # The page reference only means something when the catalogue it points at
+    # is served on this site. Photos that came from a retired deck (new2026,
+    # 2023) would otherwise print "p.88" for a PDF nobody can open, and the
+    # deck's internal working name is not something a buyer should ever read.
+    ref = (" &middot; %s, p.%d" % (esc(cat["name"]), m["p"])) if cat else ""
+    return ('<figure class="g-shot">%s<figcaption><b>%s</b>%s%s</figcaption>'
+            '</figure>' % (shot_img(code, shots, alt=cap), esc(code), esc(cap), ref))
 
 
 def section_dir_url(cid, section):
