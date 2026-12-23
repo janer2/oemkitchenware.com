@@ -3,6 +3,7 @@
  *
  *   POST /v            one row per page opened          (sendBeacon from the page)
  *   POST /wa           one row per WhatsApp click       (sendBeacon from the page)
+ *   POST /e            one row per quote-form event     (sendBeacon from the page)
  *   POST /inq          one row per enquiry              (fetched by the page)
  *   GET  /admin        the dashboard, HTTP Basic auth
  *   GET  /admin/inq/:id  one enquiry with the visitor's page trail
@@ -36,6 +37,24 @@ const ALLOWED = new Set([
 
 const RETENTION_DAYS = 90;
 const STATUSES = ["new", "quoted", "won", "dead"];
+
+// Crawlers that run JavaScript hit /v exactly like a browser, and Meta's indexer
+// alone was three quarters of the "visitors" in December. New rows from a UA that
+// says what it is get dropped; the SQL filter keeps the rows already stored out
+// of the dashboard numbers.
+const BOT_UA =
+  /bot|crawl|spider|slurp|headless|preview|webindexer|externalagent|python|curl|wget|scrapy|intelligence|shap-user/i;
+const isBot = (ua) => !ua || BOT_UA.test(ua);
+const HUMAN_SQL =
+  "ua IS NOT NULL AND ua NOT LIKE '%meta-%' AND ua NOT LIKE '%bot%' AND ua NOT LIKE '%crawl%' " +
+  "AND ua NOT LIKE '%spider%' AND ua NOT LIKE '%Headless%' AND ua NOT LIKE '%Shap%' " +
+  "AND ua NOT LIKE '%python%' AND ua NOT LIKE '%Intelligence%'";
+
+// What the quote form reports about itself. Anything else is ignored so the
+// table cannot be used as free-form storage.
+const FORM_EVENTS = new Set([
+  "form_open", "form_start", "form_error", "form_submit", "form_sent", "form_fail",
+]);
 
 function cors(origin) {
   const ok = ALLOWED.has(origin) ? origin : "https://oemkitchenware.com";
@@ -171,7 +190,7 @@ async function kpis(env) {
     `SELECT SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d1,
             SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d7,
             COUNT(DISTINCT CASE WHEN ts >= ? THEN sid END) AS sids7
-     FROM visits`
+     FROM visits WHERE ${HUMAN_SQL}`
   ).bind(day, week, week).first();
   const wa = await env.DB.prepare(
     `SELECT SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d1,
@@ -179,7 +198,14 @@ async function kpis(env) {
             COUNT(*) AS all_time
      FROM wa_clicks`
   ).bind(day, week).first();
-  return { inq, visits, wa };
+  const month = now - 30 * 86400000;
+  const evRows = await env.DB.prepare(
+    `SELECT name, COUNT(*) AS n, COUNT(DISTINCT sid) AS s
+     FROM form_events WHERE ts >= ? GROUP BY name`
+  ).bind(month).all();
+  const ev = {};
+  for (const r of evRows.results || []) ev[r.name] = { n: r.n, s: r.s };
+  return { inq, visits, wa, ev };
 }
 
 async function insights(env) {
@@ -189,11 +215,11 @@ async function insights(env) {
      GROUP BY path ORDER BY n DESC LIMIT 10`
   ).bind(week).all();
   const read = await env.DB.prepare(
-    `SELECT path, COUNT(*) AS n FROM visits WHERE ts >= ?
+    `SELECT path, COUNT(*) AS n FROM visits WHERE ts >= ? AND ${HUMAN_SQL}
      GROUP BY path ORDER BY n DESC LIMIT 10`
   ).bind(week).all();
   const countries = await env.DB.prepare(
-    `SELECT COALESCE(country, '??') AS country, COUNT(*) AS n FROM visits WHERE ts >= ?
+    `SELECT COALESCE(country, '??') AS country, COUNT(*) AS n FROM visits WHERE ts >= ? AND ${HUMAN_SQL}
      GROUP BY country ORDER BY n DESC LIMIT 8`
   ).bind(week).all();
   return {
@@ -234,6 +260,7 @@ export default {
       const body = await readJson(request);
       if (!body || !sidOk(body.sid) || !body.path) return empty(origin, 400);
       const m = await meta(request, env);
+      if (isBot(m.ua)) return empty(origin);
       await env.DB.prepare(
         `INSERT INTO visits (sid, path, referrer, ts, width, lang, country, city, ua, ip_hash)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -263,6 +290,33 @@ export default {
         body.sid.toLowerCase(),
         clean(body.path, 220),
         clean(body.ref, 300),
+        num(body.ts) || Date.now(),
+        num(body.w),
+        clean(body.lang, 12),
+        m.country,
+        m.city,
+        m.ua,
+        m.ip_hash
+      ).run();
+      return empty(origin);
+    }
+
+    // Form events: whether the quote form was seen, typed into, rejected or sent.
+    // The pageview table cannot answer that, and "no enquiries" is ambiguous
+    // between nobody reaching the form and the form failing them.
+    if (request.method === "POST" && url.pathname === "/e") {
+      const body = await readJson(request);
+      if (!body || !sidOk(body.sid) || !FORM_EVENTS.has(body.name)) return empty(origin, 400);
+      const m = await meta(request, env);
+      if (isBot(m.ua)) return empty(origin);
+      await env.DB.prepare(
+        `INSERT INTO form_events (sid, name, path, detail, ts, width, lang, country, city, ua, ip_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        body.sid.toLowerCase(),
+        body.name,
+        clean(body.path, 220),
+        clean(body.detail, 80),
         num(body.ts) || Date.now(),
         num(body.w),
         clean(body.lang, 12),
@@ -411,7 +465,7 @@ export default {
           listEnquiries(env, { days, status, q, limit, offset: page * limit }),
         ]);
         return new Response(
-          dashboard({ k, insights: ins, list, days, status, q, page, limit }),
+          dashboard({ k, insights: ins, ev: k.ev || {}, list, days, status, q, page, limit }),
           { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
         );
       }
@@ -426,6 +480,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM visits WHERE ts < ?").bind(cutoff),
       env.DB.prepare("DELETE FROM wa_clicks WHERE ts < ?").bind(cutoff),
+      env.DB.prepare("DELETE FROM form_events WHERE ts < ?").bind(cutoff),
     ]);
   },
 };

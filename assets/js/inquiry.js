@@ -141,6 +141,48 @@
     });
   }
 
+  // ---- form events -------------------------------------------------------
+
+  // What the form reports about itself. One row per stage, per tab: the worker
+  // already drops crawlers, and the dashboard counts distinct sids so a double
+  // render cannot inflate it.
+  function note(ev, detail) {
+    var yl = window.YL;
+    if (!yl || !yl.post) return;
+    yl.post('/e', {
+      sid: yl.sid,
+      name: ev,
+      path: location.pathname + location.search,
+      detail: detail || '',
+      ts: Date.now(),
+      w: window.innerWidth,
+      lang: navigator.language
+    });
+  }
+
+  // Seen vs. actually used. The form sits below the fold on both templates, so
+  // "nobody scrolled to it" and "it turned them away" are different problems and
+  // only an in-view event tells them apart.
+  function watchForm(form) {
+    var seen = false, typing = false;
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting || seen) return;
+          seen = true;
+          io.disconnect();
+          note('form_open');
+        });
+      }, { threshold: 0.4 });
+      io.observe(form);
+    }
+    form.addEventListener('focusin', function () {
+      if (typing) return;
+      typing = true;
+      note('form_start');
+    });
+  }
+
   // ---- the form ----------------------------------------------------------
 
   function collect(form) {
@@ -231,6 +273,7 @@
 
   function bindForms() {
     $$('[data-qform]').forEach(function (form) {
+      watchForm(form);
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var d = collect(form);
@@ -242,6 +285,7 @@
             box.className = 'qmsg show err';
             box.textContent = 'Please tell us who we are quoting for.';
           }
+          note('form_error', 'name');
           return;
         }
         if (!d.email || d.email.indexOf('@') < 1 || !d.qty) {
@@ -249,8 +293,10 @@
             box.className = 'qmsg show err';
             box.textContent = 'Please add your email and roughly how many pieces you need.';
           }
+          note('form_error', 'contact');
           return;
         }
+        note('form_submit');
         btn.disabled = true;
         var label = btn.textContent;
         btn.textContent = 'Sending...';
@@ -260,9 +306,11 @@
           if (!ok) {
             btn.disabled = false;
             btn.textContent = label;
+            note('form_fail');
             fallback(form, d);
             return;
           }
+          note('form_sent');
           location.assign(THANKS + '?src=' + encodeURIComponent(d.src));
         };
         fetch(W3F_URL, {
@@ -305,8 +353,29 @@
     writeList(list);
   }
 
+  // The homepage drawer and About form post through their own handler, so the
+  // result can only be seen by wrapping that entry point.
+  function watchHomeForms() {
+    $$('#aboutForm, #contactForm').forEach(function (form) {
+      watchForm(form);
+      form.addEventListener('submit', function () { note('form_submit'); });
+    });
+    var send = window.postInquiry;
+    if (typeof send !== 'function') return;
+    window.postInquiry = function () {
+      var p = send.apply(this, arguments);
+      if (p && p.then) {
+        p.then(function (r) {
+          note(r && r.success && String(r.success) !== 'false' ? 'form_sent' : 'form_fail');
+        }).catch(function () { note('form_fail'); });
+      }
+      return p;
+    };
+  }
+
   function boot() {
     bindForms();
+    watchHomeForms();
     bindToggles();
     syncToggles();
     seedFromUrl();

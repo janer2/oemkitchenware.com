@@ -218,6 +218,17 @@ page when this script has not been run, renders without pictures rather than
 pointing at missing files. `--debug` writes a sheet of the detected boxes to
 `_crop_boxes.png` for eyeballing before committing.
 
+## Catalogue pages link to product pages
+
+`gen_pages.py` writes the catalogue landing page (`catalog/<id>/`) and the
+section pages. Both now point at `/product/<CODE>/` whenever that page exists:
+the hub ends with a clickable list of every product in the catalogue, and a code
+in a section table is a link. Before this, the flip-book was a dead end - the
+pageviews showed buyers leaving from a catalogue page with no way to reach a
+form. `has_product_page()` is the gate, so a rebuild that has not yet written the
+product pages drops the links instead of creating dead ones. Sections only
+rebuild when the PDF changes, which is why a one-off backfill was needed once.
+
 ## Verifying the generated pages
 
     python tools/check_seo_pages.py

@@ -58,6 +58,14 @@ ul.ticks li { padding: 8px 0 8px 26px; position: relative; color: #444; font-siz
 ul.ticks li + li { border-top: 1px solid #f6f6f6; }
 ul.ticks li::before { content: ''; position: absolute; left: 2px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: #e8a840; }
 .range-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 4px; }
+.plinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-top: 6px; }
+.plink { display: flex; align-items: baseline; gap: 9px; padding: 10px 12px; border: 1px solid #e6e6e6;
+         border-radius: 10px; text-decoration: none; color: #1a1a2e; font-size: .87rem; background: #fff;
+         transition: border-color .15s, background .15s; }
+.plink:hover { border-color: #1a1a2e; background: #faf9f7; }
+.plink b { color: #8a6d2f; font-size: .76rem; letter-spacing: .03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.plink span { min-width: 0; }
+.plink i { margin-left: auto; color: #b9a266; font-style: normal; font-size: .74rem; white-space: nowrap; }
 .range-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border: 1px solid #e6e6e6; border-radius: 10px; text-decoration: none; color: #1a1a2e; font-size: .9rem; background: #fff; transition: border-color .15s, background .15s; }
 .range-link:hover { border-color: #1a1a2e; background: #faf9f7; }
 .range-link .pg { color: #b9a266; font-size: .78rem; font-weight: 700; white-space: nowrap; }
@@ -84,6 +92,7 @@ ul.ticks li::before { content: ''; position: absolute; left: 2px; top: 16px; wid
   .grid2 { grid-template-columns: 1fr; gap: 14px; }
   .thumbs { grid-template-columns: 1fr; }
   .range-grid { grid-template-columns: 1fr; }
+  .plinks { grid-template-columns: 1fr; }
   section.block { padding: 18px 16px; }
   .dir-table { font-size: .84rem; }
   .dir-table td.code { white-space: normal; }
@@ -107,7 +116,7 @@ ul.ticks li::before { content: ''; position: absolute; left: 2px; top: 16px; wid
   <div class="cta-row">
     <a class="cta primary" href="/?catalog=outdoor-bbq">Open in 3D Flip Catalog &rarr;</a>
     <a class="cta whatsapp" href="https://wa.me/8613824296558?text=Hi%2C%20I%20am%20interested%20in%20the%20Outdoor%20%26%20BBQ%20catalogue.%20Please%20send%20me%20details.%20%28via%20oemkitchenware.com%2Fcatalog%2Foutdoor-bbq%29" target="_blank" rel="noopener">WhatsApp Us</a>
-    <a class="cta primary" href="mailto:info@yonglicc.com?subject=Wholesale inquiry - Outdoor &amp; BBQ">Email a Quote Request</a>
+    <a class="cta primary" href="mailto:info@yonglicc.com?subject=Wholesale%20inquiry%20-%20Outdoor%20%26%20BBQ">Email a Quote Request</a>
   </div>
   <div class="thumbs"><figure><img src="https://oemkitchenware.com/assets/covers/outdoor-bbq.jpg" alt="Outdoor &amp; BBQ catalogue cover"><figcaption>Outdoor &amp; BBQ — catalogue cover</figcaption></figure></div>
   <section class="block">
@@ -115,6 +124,7 @@ ul.ticks li::before { content: ''; position: absolute; left: 2px; top: 16px; wid
     <p class="block-sub">Click any page to open the flip-book at that spot. Use the arrows or scroll to keep going.</p>
     <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px"><a href='/?catalog=outdoor-bbq&amp;page=1' style='flex:0 0 auto;width:132px;text-decoration:none'><img src='/assets/pages/outdoor-bbq/1.webp' alt='Outdoor &amp; BBQ catalogue page 1' loading='lazy' width='132' height='74' style='width:132px;height:74px;object-fit:cover;border:1px solid #e6e3dc;border-radius:6px;display:block'><span style='display:block;font-size:.74rem;color:#8a8a8a;text-align:center;margin-top:4px'>p.1</span></a><a href='/?catalog=outdoor-bbq&amp;page=2' style='flex:0 0 auto;width:132px;text-decoration:none'><img src='/assets/pages/outdoor-bbq/2.webp' alt='Outdoor &amp; BBQ catalogue page 2' loading='lazy' width='132' height='74' style='width:132px;height:74px;object-fit:cover;border:1px solid #e6e3dc;border-radius:6px;display:block'><span style='display:block;font-size:.74rem;color:#8a8a8a;text-align:center;margin-top:4px'>p.2</span></a><a href='/?catalog=outdoor-bbq&amp;page=3' style='flex:0 0 auto;width:132px;text-decoration:none'><img src='/assets/pages/outdoor-bbq/3.webp' alt='Outdoor &amp; BBQ catalogue page 3' loading='lazy' width='132' height='74' style='width:132px;height:74px;object-fit:cover;border:1px solid #e6e3dc;border-radius:6px;display:block'><span style='display:block;font-size:.74rem;color:#8a8a8a;text-align:center;margin-top:4px'>p.3</span></a><a href='/?catalog=outdoor-bbq&amp;page=4' style='flex:0 0 auto;width:132px;text-decoration:none'><img src='/assets/pages/outdoor-bbq/4.webp' alt='Outdoor &amp; BBQ catalogue page 4' loading='lazy' width='132' height='74' style='width:132px;height:74px;object-fit:cover;border:1px solid #e6e3dc;border-radius:6px;display:block'><span style='display:block;font-size:.74rem;color:#8a8a8a;text-align:center;margin-top:4px'>p.4</span></a><a href='/?catalog=outdoor-bbq&amp;page=5' style='flex:0 0 auto;width:132px;text-decoration:none'><img src='/assets/pages/outdoor-bbq/5.webp' alt='Outdoor &amp; BBQ catalogue page 5' loading='lazy' width='132' height='74' style='width:132px;height:74px;object-fit:cover;border:1px solid #e6e3dc;border-radius:6px;display:block'><span style='display:block;font-size:.74rem;color:#8a8a8a;text-align:center;margin-top:4px'>p.5</span></a><a href='/?catalog=outdoor-bbq&amp;page=6' style='flex:0 0 auto;width:132px;text-decoration:none'><img src='/assets/pages/outdoor-bbq/6.webp' alt='Outdoor &amp; BBQ catalogue page 6' loading='lazy' width='132' height='74' style='width:132px;height:74px;object-fit:cover;border:1px solid #e6e3dc;border-radius:6px;display:block'><span style='display:block;font-size:.74rem;color:#8a8a8a;text-align:center;margin-top:4px'>p.6</span></a><a href='/?catalog=outdoor-bbq&amp;page=7' style='flex:0 0 auto;width:132px;text-decoration:none'><img src='/assets/pages/outdoor-bbq/7.webp' alt='Outdoor &amp; BBQ catalogue page 7' loading='lazy' width='132' height='74' style='width:132px;height:74px;object-fit:cover;border:1px solid #e6e3dc;border-radius:6px;display:block'><span style='display:block;font-size:.74rem;color:#8a8a8a;text-align:center;margin-top:4px'>p.7</span></a><a href='/?catalog=outdoor-bbq&amp;page=8' style='flex:0 0 auto;width:132px;text-decoration:none'><img src='/assets/pages/outdoor-bbq/8.webp' alt='Outdoor &amp; BBQ catalogue page 8' loading='lazy' width='132' height='74' style='width:132px;height:74px;object-fit:cover;border:1px solid #e6e3dc;border-radius:6px;display:block'><span style='display:block;font-size:.74rem;color:#8a8a8a;text-align:center;margin-top:4px'>p.8</span></a></div>
   </section>
+  
   
   <div class="grid2">
     <section class="block">

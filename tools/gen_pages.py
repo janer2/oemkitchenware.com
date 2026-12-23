@@ -34,6 +34,43 @@ MANIFEST = OUT / ".genmanifest.json"
 SITEMAP = ROOT / "sitemap.xml"
 LOGO = "/assets/logo.png"
 SITE = "https://oemkitchenware.com"
+PRODUCT_OUT = ROOT / "product"
+
+
+_PRODUCTS_BY_CAT = None
+
+
+def products_by_cat():
+    """code -> (catalogue id, product name, printed page), read from the pages.
+
+    gen_seo_pages owns /product/<code>/; this generator only needs to know what
+    exists and where it sits, so the pages themselves are the index.
+    """
+    global _PRODUCTS_BY_CAT
+    if _PRODUCTS_BY_CAT is not None:
+        return _PRODUCTS_BY_CAT
+    out = {}
+    for f in sorted(PRODUCT_OUT.glob("*/index.html")):
+        t = f.read_text(encoding="utf-8", errors="ignore")
+        h1 = re.search(r"<h1[^>]*>(.*?)</h1>", t, re.S)
+        cat = re.search(r'href="/catalog/([a-z0-9-]+)/"', t)
+        pg = re.search(r'"name": "Catalogue page",\s*"value": "p\.(\d+)"', t)
+        if not (h1 and cat and pg):
+            continue
+        name = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h1.group(1))).strip()
+        out[f.parent.name] = (cat.group(1), name, int(pg.group(1)))
+    _PRODUCTS_BY_CAT = out
+    return out
+
+
+def has_product_page(code):
+    """True when gen_seo_pages has already built /product/<code>/.
+
+    A code is only linked when its page exists: the catalogue pages and the
+    product pages come from two different generators, and a dead link here
+    would be the one path a buyer actually clicks.
+    """
+    return bool(code) and (PRODUCT_OUT / code / "index.html").exists()
 BRAND_LINE = ("BSCI & ISO 9001 certified OEM/ODM manufacturer since 2010. "
               "Serving customers in 34 countries with one-stop OEM, packaging, "
               "design and logistics. Vision: Make Globe Trade Easy.")
@@ -120,6 +157,14 @@ ul.ticks li { padding: 8px 0 8px 26px; position: relative; color: #444; font-siz
 ul.ticks li + li { border-top: 1px solid #f6f6f6; }
 ul.ticks li::before { content: ''; position: absolute; left: 2px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: #e8a840; }
 .range-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 4px; }
+.plinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-top: 6px; }
+.plink { display: flex; align-items: baseline; gap: 9px; padding: 10px 12px; border: 1px solid #e6e6e6;
+         border-radius: 10px; text-decoration: none; color: #1a1a2e; font-size: .87rem; background: #fff;
+         transition: border-color .15s, background .15s; }
+.plink:hover { border-color: #1a1a2e; background: #faf9f7; }
+.plink b { color: #8a6d2f; font-size: .76rem; letter-spacing: .03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.plink span { min-width: 0; }
+.plink i { margin-left: auto; color: #b9a266; font-style: normal; font-size: .74rem; white-space: nowrap; }
 .range-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border: 1px solid #e6e6e6; border-radius: 10px; text-decoration: none; color: #1a1a2e; font-size: .9rem; background: #fff; transition: border-color .15s, background .15s; }
 .range-link:hover { border-color: #1a1a2e; background: #faf9f7; }
 .range-link .pg { color: #b9a266; font-size: .78rem; font-weight: 700; white-space: nowrap; }
@@ -146,6 +191,7 @@ ul.ticks li::before { content: ''; position: absolute; left: 2px; top: 16px; wid
   .grid2 { grid-template-columns: 1fr; gap: 14px; }
   .thumbs { grid-template-columns: 1fr; }
   .range-grid { grid-template-columns: 1fr; }
+  .plinks { grid-template-columns: 1fr; }
   section.block { padding: 18px 16px; }
   .dir-table { font-size: .84rem; }
   .dir-table td.code { white-space: normal; }
@@ -311,8 +357,18 @@ def page_html(cat, cat_dir, lf, cat_cover, cat_last, num_pages, doc, all_links):
     shown = found[:LIST_ROWS]
     products = ""
     if shown:
+        def code_cell(code):
+            if has_product_page(code):
+                return "<a href='/product/%s/'>%s</a>" % (code, esc(code))
+            return esc(code) or "&mdash;"
+
+        def name_cell(code, nm):
+            if has_product_page(code):
+                return "<a href='/product/%s/'>%s</a>" % (code, esc(nm))
+            return esc(nm)
+
         rows = "".join(
-            f"<tr><td class='code'>{esc(code) or '&mdash;'}</td><td>{esc(nm)}</td>"
+            f"<tr><td class='code'>{code_cell(code)}</td><td>{name_cell(code, nm)}</td>"
             f"<td class='code'><a href='{pdf_at(p)}'>p.{p} &rarr;</a></td></tr>"
             for nm, code, p in shown)
         note = ""
@@ -322,7 +378,8 @@ def page_html(cat, cat_dir, lf, cat_cover, cat_last, num_pages, doc, all_links):
                     f"the complete range (p.{pg}&ndash;{end}).</p>")
         products = ("<section class='block'><h2>Products in this range</h2>"
                     "<p class='block-sub'>Product names and codes exactly as printed in the "
-                    "catalogue. Click a page number to jump straight to that page.</p>"
+                    "catalogue. A code opens its own page with the photo, materials and a quote "
+                    "form; a page number jumps straight into the flip-book.</p>"
                     "<table class='dir-table'><thead><tr><th>Code</th><th>Product</th>"
                     f"<th>Page</th></tr></thead><tbody>{rows}</tbody></table>{note}</section>")
 
@@ -422,8 +479,8 @@ def page_html(cat, cat_dir, lf, cat_cover, cat_last, num_pages, doc, all_links):
 <script src="/assets/js/wa-track.js" defer></script>
 <script>
   window.okkiConfigs = window.okkiConfigs || [];
-  function okkiAdd() { okkiConfigs.push(arguments); };
-  okkiAdd("analytics", { siteId: "368302-34969", gId: "" });
+  function okkiAdd() {{ okkiConfigs.push(arguments); }};
+  okkiAdd("analytics", {{ siteId: "368302-34969", gId: "" }});
 </script>
 <script async src="//tfile.xiaoman.cn/okki/analyze.js?id=368302-34969-"></script>
 </body>
@@ -476,8 +533,8 @@ def hub_html(cats_built):
 <script src="/assets/js/wa-track.js" defer></script>
 <script>
   window.okkiConfigs = window.okkiConfigs || [];
-  function okkiAdd() { okkiConfigs.push(arguments); };
-  okkiAdd("analytics", { siteId: "368302-34969", gId: "" });
+  function okkiAdd() {{ okkiConfigs.push(arguments); }};
+  okkiAdd("analytics", {{ siteId: "368302-34969", gId: "" }});
 </script>
 <script async src="//tfile.xiaoman.cn/okki/analyze.js?id=368302-34969-"></script>
 </body>
@@ -527,6 +584,27 @@ def cat_hub_html(cat, cat_pages):
                      "<p class=\"block-sub\">Open a section for its products and codes, or click the page "
                      "number to jump straight into the flip-book at that page.</p>"
                      "<div class=\"range-grid\">" + items + "</div></section>") if _real_sections else ""
+    # The catalogue is a flip-book of scanned pages: a buyer who wants one item
+    # had no click path from here to the page that carries the quote form. The
+    # list comes off the generated product pages themselves, so it can never
+    # point at a page that was not built.
+    prods = []
+    for _code, (_cid2, _nm, _pg) in products_by_cat().items():
+        if _cid2 == cat["id"]:
+            prods.append((_pg, _code, _nm))
+    prods.sort()
+    products_html = ""
+    if prods:
+        _cards = "".join(
+            "<a class='plink' href='/product/%s/'><b>%s</b><span>%s</span><i>p.%d</i></a>"
+            % (k, esc(k), esc(nm), pg)
+            for pg, k, nm in prods)
+        products_html = (
+            "<section class='block'><h2>Products in this catalogue (%d)</h2>"
+            "<p class='block-sub'>One page per code: the printed code, the photo, the materials, the "
+            "catalogue page and a quote form. Open a product, add it to your quote list, or send the "
+            "form on its page.</p>"
+            "<div class='plinks'>%s</div></section>" % (len(prods), _cards))
     wa_text = q(f"Hi, I am interested in the {cname} catalogue. Please send me details.")
     ld = {
         "@context": "https://schema.org", "@type": "BreadcrumbList",
@@ -581,6 +659,7 @@ def cat_hub_html(cat, cat_pages):
     <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:6px">{strip}</div>
   </section>
   {sections_html}
+  {products_html}
   <div class="grid2">
     <section class="block">
       <h2>About This Range</h2>
@@ -607,8 +686,8 @@ def cat_hub_html(cat, cat_pages):
 <script src="/assets/js/wa-track.js" defer></script>
 <script>
   window.okkiConfigs = window.okkiConfigs || [];
-  function okkiAdd() { okkiConfigs.push(arguments); };
-  okkiAdd("analytics", { siteId: "368302-34969", gId: "" });
+  function okkiAdd() {{ okkiConfigs.push(arguments); }};
+  okkiAdd("analytics", {{ siteId: "368302-34969", gId: "" }});
 </script>
 <script async src="//tfile.xiaoman.cn/okki/analyze.js?id=368302-34969-"></script>
 </body>

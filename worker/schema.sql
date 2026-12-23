@@ -48,6 +48,26 @@ CREATE TABLE IF NOT EXISTS wa_clicks (
 CREATE INDEX IF NOT EXISTS idx_wa_sid ON wa_clicks (sid);
 CREATE INDEX IF NOT EXISTS idx_wa_ts  ON wa_clicks (ts);
 
+-- One row per quote-form event (seen, started, rejected, submitted, sent, failed).
+-- The pageview table cannot tell "nobody reached the form" from "the form failed".
+CREATE TABLE IF NOT EXISTS form_events (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  sid       TEXT NOT NULL,
+  name      TEXT NOT NULL,
+  path      TEXT,
+  detail    TEXT,
+  ts        INTEGER NOT NULL,
+  width     INTEGER,
+  lang      TEXT,
+  country   TEXT,
+  city      TEXT,
+  ua        TEXT,
+  ip_hash   TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_form_events_ts ON form_events (ts);
+CREATE INDEX IF NOT EXISTS idx_form_events_sid ON form_events (sid);
+
 -- One row per enquiry. The email still goes out through Web3Forms; this table is
 -- the copy nobody can lose, and the only place the enquiry keeps its sid.
 CREATE TABLE IF NOT EXISTS inquiries (

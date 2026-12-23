@@ -140,9 +140,12 @@ const bar = (extra = "") => `<header><div class="hwrap">
   ${extra}
 </div></header>`;
 
-export function dashboard({ k, insights, list, days, status, q, page, limit }) {
+export function dashboard({ k, insights, ev = {}, list, days, status, q, page, limit }) {
   const total = list.total;
   const pages = Math.max(1, Math.ceil(total / limit));
+  const evSessions = (key) => (ev[key] && ev[key].s) || 0;
+  const evRow = (key, label) =>
+    `<li><span class="p">${label}</span><span class="c">${evSessions(key)}</span></li>`;
   const qs = (over = {}) => {
     const p = new URLSearchParams({ days: String(days), status, q, ...over });
     return "/admin?" + p.toString();
@@ -194,6 +197,7 @@ export function dashboard({ k, insights, list, days, status, q, page, limit }) {
       <div class="kpi"><b>${k.visits.d7 || 0}</b><span>page views 7d</span></div>
       <div class="kpi"><b>${k.visits.sids7 || 0}</b><span>visitors 7d</span></div>
     </div>
+    <p style="margin:-6px 0 16px;font-size:12.5px;color:#8b8577">Traffic numbers and the form funnel leave out crawler user-agents.</p>
 
     <form class="bar" method="get" action="/admin">
       <input type="text" name="q" value="${esc(q)}" placeholder="email, company, code, message…">
@@ -239,6 +243,17 @@ export function dashboard({ k, insights, list, days, status, q, page, limit }) {
       </div>
 
       <div class="side">
+        <div class="card"><h2>Quote form funnel (30d, sessions)</h2>
+          <ol>
+            ${evRow("form_open", "Saw the form")}
+            ${evRow("form_start", "Started typing")}
+            ${evRow("form_submit", "Pressed send")}
+            ${evRow("form_sent", "Sent OK")}
+            ${evRow("form_fail", "Send failed")}
+            ${evRow("form_error", "Blocked by validation")}
+          </ol>
+          <p class="hint">Counted per browser tab. A blank funnel under "Saw the form" means nobody scrolled to a form at all.</p>
+        </div>
         ${sideList("Pages that led to WhatsApp (30d)", insights.pages)}
         ${sideList("Most read pages (30d)", insights.read)}
         <div class="card"><h2>Where visitors are (30d)</h2>
