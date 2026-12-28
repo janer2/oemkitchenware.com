@@ -229,6 +229,12 @@ export function dashboard({ k, insights, ev = {}, list, days, status, q, page, l
       <span class="muted">${total} enquiry${total === 1 ? "" : "s"} &middot; page ${page + 1} of ${pages}</span>
     </form>
 
+    <form class="bar" method="get" action="/admin/trail">
+      <input type="text" name="sid" placeholder="ref from an email or WhatsApp, e.g. k8f2m1">
+      <button type="submit">Open trail</button>
+      <span class="muted">The Ref: line a mailto link puts in the body, or the [id] in a WhatsApp message.</span>
+    </form>
+
     <div class="cols">
       <div class="card">
         <table class="hide-sm">
@@ -274,6 +280,46 @@ export function dashboard({ k, insights, ev = {}, list, days, status, q, page, l
         </div>
       </div>
     </div>
+    </div></body></html>`
+  );
+}
+
+// The ref a mailto link puts in the body, or the id a WhatsApp message carries,
+// lands here: one tab's page views, WhatsApp clicks and mail clicks in order.
+export function trailPage(sid, t) {
+  const steps = (t.visits || [])
+    .map(
+      (v, i) => `<div class="step"><span class="tm">${fmt(v.ts, false)}</span>
+        <span class="pt">${esc(v.path)}${
+        v.referrer ? `<small>came from ${esc(short(v.referrer, 70))}</small>` : ""
+      }</span>
+        <span class="tm">${i === 0 ? "start" : "+" + Math.round((v.ts - t.visits[0].ts) / 60000) + "m"}</span></div>`
+    )
+    .join("");
+  const clicks = (t.clicks || [])
+    .map(
+      (c) => `<div class="step wa"><span class="tm">${fmt(c.ts, false)}</span>
+        <span class="pt"><b>WhatsApp opened</b><small>from ${esc(c.path)}</small></span></div>`
+    )
+    .join("");
+  const mails = (t.mails || [])
+    .map(
+      (c) => `<div class="step mail"><span class="tm">${fmt(c.ts, false)}</span>
+        <span class="pt"><b>Email client opened</b><small>from ${esc(c.path)}</small></span></div>`
+    )
+    .join("");
+  const empty = !steps && !clicks && !mails;
+  return (
+    head("Trail " + sid) +
+    bar() +
+    `<div class="wrap detail">
+      <a class="back" href="/admin">&larr; all enquiries</a>
+      <h1>Trail ${esc(sid)}</h1>
+      <p class="sub">What this tab read and clicked, oldest first. So far no enquiry carries this ref.</p>
+      <div class="card" style="max-width:760px">
+        <h2>Pages, WhatsApp and email</h2>
+        ${empty ? '<p class="empty">Nothing recorded for this ref. It may have expired (90 days) or been mistyped.</p>' : steps + clicks + mails}
+      </div>
     </div></body></html>`
   );
 }

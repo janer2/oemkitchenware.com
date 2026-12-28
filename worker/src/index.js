@@ -26,7 +26,7 @@
  *     handler.
  */
 
-import { dashboard, enquiry, errorPage } from "./admin.js";
+import { dashboard, enquiry, trailPage, errorPage } from "./admin.js";
 
 const ALLOWED = new Set([
   "https://oemkitchenware.com",
@@ -439,6 +439,7 @@ export default {
 
     const isAdmin =
       url.pathname === "/admin" ||
+      url.pathname === "/admin/trail" ||
       url.pathname === "/admin.csv" ||
       url.pathname === "/admin/status" ||
       url.pathname.startsWith("/admin/inq/");
@@ -494,6 +495,20 @@ export default {
         if (!row) return new Response(errorPage("No such enquiry"), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
         const t = await trail(env, row.sid);
         return new Response(enquiry(row, t), {
+          headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
+
+      if (url.pathname === "/admin/trail") {
+        const sid = (url.searchParams.get("sid") || "").trim().toLowerCase();
+        if (!sidOk(sid)) {
+          return new Response(errorPage("That is not a ref we issue."), {
+            status: 400,
+            headers: { "content-type": "text/html; charset=utf-8" },
+          });
+        }
+        const t = await trail(env, sid);
+        return new Response(trailPage(sid, t), {
           headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
         });
       }
