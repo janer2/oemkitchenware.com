@@ -3,6 +3,7 @@
  *
  *   POST /v    one row per page opened
  *   POST /wa   one row per click on a wa.me link
+ *   POST /mail one row per click on a mailto: link
  *   POST /inq  the enquiry itself, sent by inquiry.js and by the homepage forms
  *
  * The id that ties them together is per browser TAB (sessionStorage), not a
@@ -68,14 +69,39 @@
     lang: navigator.language
   });
 
-  // 2) WhatsApp clicks. Every wa.me link already carries "(via ...)" in its text;
-  // the id is appended too, so a message that arrives without a database match
-  // still resolves by hand.
+  // 2) WhatsApp and mailto clicks. Every wa.me link already carries "(via ...)" in
+  // its text; the id is appended too, so a message that arrives without a database
+  // match still resolves by hand. A mailto click only tells us the buyer opened
+  // their mail client - the send happens outside the browser - so the same id is
+  // put in the body instead: a mail that does arrive can be matched to its trail.
   document.addEventListener(
     "click",
     function (ev) {
-      var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="wa.me/"]') : null;
+      var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
       if (!a) return;
+      var href = a.getAttribute("href") || "";
+
+      if (href.indexOf("mailto:") === 0) {
+        if (href.indexOf("body=") === -1 && href.indexOf("Ref%3A") === -1) {
+          var sep = href.indexOf("?") === -1 ? "?" : "&";
+          a.setAttribute(
+            "href",
+            href + sep + "body=" + encodeURIComponent("Ref: " + id + " (oemkitchenware.com)")
+          );
+        }
+        post("/mail", {
+          sid: id,
+          path: location.pathname + location.search,
+          href: href.slice(0, 280),
+          ref: document.referrer || "",
+          ts: Date.now(),
+          w: window.innerWidth,
+          lang: navigator.language
+        });
+        return;
+      }
+
+      if (!a.matches || !a.matches('a[href*="wa.me/"]')) return;
       try {
         var u = new URL(a.href);
         var text = u.searchParams.get("text") || "";

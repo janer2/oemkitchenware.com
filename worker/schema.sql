@@ -48,6 +48,26 @@ CREATE TABLE IF NOT EXISTS wa_clicks (
 CREATE INDEX IF NOT EXISTS idx_wa_sid ON wa_clicks (sid);
 CREATE INDEX IF NOT EXISTS idx_wa_ts  ON wa_clicks (ts);
 
+-- One row per click on a mailto: link. The site can only see that the buyer's mail
+-- client was opened; whether the message was sent is outside the browser.
+CREATE TABLE IF NOT EXISTS mail_clicks (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  sid       TEXT NOT NULL,
+  path      TEXT NOT NULL,
+  href      TEXT,
+  referrer  TEXT,
+  ts        INTEGER NOT NULL,
+  width     INTEGER,
+  lang      TEXT,
+  country   TEXT,
+  city      TEXT,
+  ua        TEXT,
+  ip_hash   TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_mail_sid ON mail_clicks (sid);
+CREATE INDEX IF NOT EXISTS idx_mail_ts  ON mail_clicks (ts);
+
 -- One row per quote-form event (seen, started, rejected, submitted, sent, failed).
 -- The pageview table cannot tell "nobody reached the form" from "the form failed".
 CREATE TABLE IF NOT EXISTS form_events (

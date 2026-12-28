@@ -52,7 +52,7 @@ header a{color:#fff;text-decoration:none;font-size:12.5px;opacity:.85;border:1px
          padding:5px 11px;border-radius:20px}
 header a:hover{opacity:1;border-color:#fff}
 .wrap{max-width:1280px;margin:0 auto;padding:20px}
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-bottom:18px}
 .kpi{background:#fff;border:1px solid #e6e1d5;border-radius:10px;padding:12px 14px}
 .kpi b{display:block;font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums}
 .kpi span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#9a9384;margin-top:3px}
@@ -108,6 +108,8 @@ td.n small{display:block;font-weight:400;color:#8b8577;font-size:11.5px}
 .step .pt small{display:block;color:#b3ab99}
 .step.wa{background:#f2faf4}
 .step.wa .pt b{color:#2e7d43}
+.step.mail{background:#f3f7fb}
+.step.mail .pt b{color:#2c5f8a}
 .acts{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #f0ece2;background:#fcfbf8}
 .acts form{display:flex;gap:6px}
 .acts button{border:1px solid #d9d2c2;background:#fff;padding:6px 12px;border-radius:20px;font:inherit;
@@ -194,6 +196,7 @@ export function dashboard({ k, insights, ev = {}, list, days, status, q, page, l
       <div class="kpi"><b>${k.inq.d1 || 0}</b><span>enquiries 24h</span></div>
       <div class="kpi"><b>${k.inq.d7 || 0}</b><span>enquiries 7d</span></div>
       <div class="kpi"><b>${k.wa.d7 || 0}</b><span>WhatsApp 7d</span></div>
+      <div class="kpi"><b>${(k.mail && k.mail.d7) || 0}</b><span>Email clicks 7d</span></div>
       <div class="kpi"><b>${k.visits.d7 || 0}</b><span>page views 7d</span></div>
       <div class="kpi"><b>${k.visits.sids7 || 0}</b><span>visitors 7d</span></div>
     </div>
@@ -255,6 +258,7 @@ export function dashboard({ k, insights, ev = {}, list, days, status, q, page, l
           <p class="hint">Counted per browser tab. A blank funnel under "Saw the form" means nobody scrolled to a form at all.</p>
         </div>
         ${sideList("Pages that led to WhatsApp (30d)", insights.pages)}
+        ${sideList("Pages that led to Email (30d)", insights.emails || [])}
         ${sideList("Most read pages (30d)", insights.read)}
         <div class="card"><h2>Where visitors are (30d)</h2>
           ${
@@ -303,6 +307,13 @@ export function enquiry(row, t) {
     .map(
       (c) => `<div class="step wa"><span class="tm">${fmt(c.ts, false)}</span>
         <span class="pt"><b>WhatsApp opened</b><small>from ${esc(c.path)}</small></span></div>`
+    )
+    .join("");
+
+  const mails = (t.mails || [])
+    .map(
+      (c) => `<div class="step mail"><span class="tm">${fmt(c.ts, false)}</span>
+        <span class="pt"><b>Email client opened</b><small>from ${esc(c.path)}</small></span></div>`
     )
     .join("");
 
@@ -356,6 +367,7 @@ export function enquiry(row, t) {
             <h2>What they read before writing</h2>
             ${steps || '<p class="empty">No page trail - the visit was logged before this dashboard existed, or the browser blocked the beacon.</p>'}
             ${clicks}
+            ${mails}
           </div>
           <div class="card">
             <h2>How this fits together</h2>

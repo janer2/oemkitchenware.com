@@ -3,6 +3,7 @@
  *
  *   POST /v            one row per page opened          (sendBeacon from the page)
  *   POST /wa           one row per WhatsApp click       (sendBeacon from the page)
+ *   POST /mail         one row per mailto click          (sendBeacon from the page)
  *   POST /e            one row per quote-form event     (sendBeacon from the page)
  *   POST /inq          one row per enquiry              (fetched by the page)
  *   GET  /admin        the dashboard, HTTP Basic auth
@@ -198,6 +199,12 @@ async function kpis(env) {
             COUNT(*) AS all_time
      FROM wa_clicks`
   ).bind(day, week).first();
+  const mail = await env.DB.prepare(
+    `SELECT SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d1,
+            SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END) AS d7,
+            COUNT(*) AS all_time
+     FROM mail_clicks`
+  ).bind(day, week).first();
   const month = now - 30 * 86400000;
   const evRows = await env.DB.prepare(
     `SELECT name, COUNT(*) AS n, COUNT(DISTINCT sid) AS s
@@ -205,7 +212,7 @@ async function kpis(env) {
   ).bind(month).all();
   const ev = {};
   for (const r of evRows.results || []) ev[r.name] = { n: r.n, s: r.s };
-  return { inq, visits, wa, ev };
+  return { inq, visits, wa, mail, ev };
 }
 
 async function insights(env) {
@@ -222,22 +229,34 @@ async function insights(env) {
     `SELECT COALESCE(country, '??') AS country, COUNT(*) AS n FROM visits WHERE ts >= ? AND ${HUMAN_SQL}
      GROUP BY country ORDER BY n DESC LIMIT 8`
   ).bind(week).all();
+  const emails = await env.DB.prepare(
+    `SELECT path, COUNT(*) AS n FROM mail_clicks WHERE ts >= ?
+     GROUP BY path ORDER BY n DESC LIMIT 10`
+  ).bind(week).all();
   return {
     pages: pages.results || [],
+    emails: emails.results || [],
     read: read.results || [],
     countries: countries.results || [],
   };
 }
 
 async function trail(env, sid) {
-  if (!sid) return { visits: [], clicks: [] };
+  if (!sid) return { visits: [], clicks: [], mails: [] };
   const visits = await env.DB.prepare(
     `SELECT path, referrer, ts, country, ua FROM visits WHERE sid = ? ORDER BY ts ASC LIMIT 200`
   ).bind(sid).all();
   const clicks = await env.DB.prepare(
     `SELECT path, ts FROM wa_clicks WHERE sid = ? ORDER BY ts ASC LIMIT 50`
   ).bind(sid).all();
-  return { visits: visits.results || [], clicks: clicks.results || [] };
+  const mails = await env.DB.prepare(
+    `SELECT path, href, ts FROM mail_clicks WHERE sid = ? ORDER BY ts ASC LIMIT 50`
+  ).bind(sid).all();
+  return {
+    visits: visits.results || [],
+    clicks: clicks.results || [],
+    mails: mails.results || [],
+  };
 }
 
 function csvCell(v) {
@@ -317,6 +336,32 @@ export default {
         body.name,
         clean(body.path, 220),
         clean(body.detail, 80),
+        num(body.ts) || Date.now(),
+        num(body.w),
+        clean(body.lang, 12),
+        m.country,
+        m.city,
+        m.ua,
+        m.ip_hash
+      ).run();
+      return empty(origin);
+    }
+
+    // A click on a mailto: link. All the site can see is that the buyer opened
+    // their mail client - whether the message was sent happens outside the web.
+    if (request.method === "POST" && url.pathname === "/mail") {
+      const body = await readJson(request);
+      if (!body || !sidOk(body.sid) || !body.path) return empty(origin, 400);
+      const m = await meta(request, env);
+      if (isBot(m.ua)) return empty(origin);
+      await env.DB.prepare(
+        `INSERT INTO mail_clicks (sid, path, href, referrer, ts, width, lang, country, city, ua, ip_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        body.sid.toLowerCase(),
+        clean(body.path, 220),
+        clean(body.href, 300),
+        clean(body.ref, 300),
         num(body.ts) || Date.now(),
         num(body.w),
         clean(body.lang, 12),
@@ -481,6 +526,7 @@ export default {
       env.DB.prepare("DELETE FROM visits WHERE ts < ?").bind(cutoff),
       env.DB.prepare("DELETE FROM wa_clicks WHERE ts < ?").bind(cutoff),
       env.DB.prepare("DELETE FROM form_events WHERE ts < ?").bind(cutoff),
+      env.DB.prepare("DELETE FROM mail_clicks WHERE ts < ?").bind(cutoff),
     ]);
   },
 };
