@@ -252,7 +252,7 @@ from the sitemap. Run it before every push.
 5. Run `python tools/gen_guide_images.py` — the item photos the guide and
    product pages show (needs step 4: it crops from the rendered pages).
 6. Run `python tools/gen_seo_pages.py` — product pages, guides, merged sitemap.
-7. Run the three post-processing passes below — they rewrite the pages the
+7. Run the four post-processing passes below — they rewrite the pages the
    generators just wrote.
 8. Run `python tools/check_seo_pages.py` and `python tools/check_reader_js.py`,
    then review `git status`, commit and push — GitHub Pages serves the update.
@@ -262,7 +262,7 @@ from the sitemap. Run it before every push.
 
 ## Post-processing passes
 
-The generators write markup; these three fix up what only makes sense once
+The generators write markup; these four fix up what only makes sense once
 every page exists. They are separate because each is idempotent and safe to
 re-run on its own, and because `gen_pages.py`/`gen_seo_pages.py` each rewrite
 sitemap.xml, so the last word on that file has to come after both.
@@ -271,6 +271,7 @@ Run them in this order, after step 6 above:
 
     python tools/tag_whatsapp.py       # (via oemkitchenware.com/<path>) in every wa.me text
     python tools/inject_okki.py        # okki (Xiaoman) tracking block, before </body>
+    python tools/inject_footer.py      # one three-column footer on every page
     python tools/stamp_sitemap.py      # <lastmod> on every sitemap entry
 
 - **`tag_whatsapp.py`** — WhatsApp reports nothing about where a chat started,
@@ -282,6 +283,12 @@ Run them in this order, after step 6 above:
   so a rebuild keeps it; this sweep covers hand-written pages and repairs.
   `404.html` is skipped on purpose: it fires on every URL a crawler invents,
   which would bury real pageviews under junk paths.
+- **`inject_footer.py`** — the single footer: brand block, quick links and
+  contact details, before `</body>` on every page. It removes whatever
+  `<footer>` the template already wrote (the generators each had their own
+  one-liner, the homepage had a second), so this pass is the only place the
+  footer markup lives and a rebuild cannot bring the old ones back. The style
+  travels inside the block, so no page template needs to be edited.
 - **`stamp_sitemap.py`** — dates each URL from the **last git commit that
   touched its file**, not from mtime, because the generators rewrite every page
   on each run and a lastmod that always says "today" teaches Google to ignore

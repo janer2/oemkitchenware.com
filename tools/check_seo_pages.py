@@ -44,7 +44,7 @@ for p in pages:
         except Exception as exc:
             bad_ld.append((str(p.relative_to(ROOT)), str(exc)[:80]))
     for href in HREF.findall(h):
-        if href.startswith(("http", "mailto:", "#", "/?", "?")):
+        if href.startswith(("http", "mailto:", "tel:", "sms:", "#", "/?", "?")):
             continue
         # the homepage builds some hrefs in JS ("'+ mail +'") - not a real path
         if "'+" in href or href.startswith("javascript:"):
