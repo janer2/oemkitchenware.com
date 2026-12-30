@@ -445,7 +445,7 @@ def page_html(cat, cat_dir, lf, cat_cover, cat_last, num_pages, doc, all_links):
 </header>
 <main class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb">{''.join(crumbs)}</nav>
-  <h1>{esc(title)} — {esc(cname)}</h1>
+  <h1>{esc(title)}{"" if title.strip().lower() == cname.strip().lower() else " — " + esc(cname)}</h1>
   <p class="lede">{esc(desc)}</p>
   <div class="cta-row">
     <a class="cta primary" href="/?catalog={cid}&page={pg}">Open in 3D Flip Catalog ({n_pages} pages) &rarr;</a>
@@ -645,7 +645,7 @@ def cat_hub_html(cat, cat_pages):
 </header>
 <main class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href='/'>Home</a> <a href='/catalog/'>Categories</a> <span>&rarr; {esc(cname)}</span></nav>
-  <h1>{esc(cname)} — {esc(sub)}</h1>
+  <h1>{esc(cname)}{"" if sub.strip().lower() == cname.strip().lower() else " — " + esc(sub)}</h1>
   <p class="lede">{esc(desc)}</p>
   <div class="cta-row">
     <a class="cta primary" href="/?catalog={cid}">Open in 3D Flip Catalog &rarr;</a>
