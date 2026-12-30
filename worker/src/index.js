@@ -5,6 +5,7 @@
  *   POST /wa           one row per WhatsApp click       (sendBeacon from the page)
  *   POST /mail         one row per mailto click          (sendBeacon from the page)
  *   POST /e            one row per quote-form event     (sendBeacon from the page)
+ *   POST /s            the term typed into the site search (sendBeacon from the page)
  *   POST /inq          one row per enquiry              (fetched by the page)
  *   GET  /admin        the dashboard, HTTP Basic auth
  *   GET  /admin/inq/:id  one enquiry with the visitor's page trail
@@ -149,6 +150,42 @@ function unauthorised(state) {
   });
 }
 
+/* --------------------------------------------------------- search terms -- */
+
+// The query an engine sent the visitor with. Google stopped putting q= in the
+// referrer years ago, so for Google this is always empty - that term has to come
+// from Search Console. Bing, DuckDuckGo, Baidu, Yandex and the others still pass it.
+const ENGINE_RE = /(^|\.)(google|bing|yahoo|yandex|duckduckgo|baidu|ecosia|brave|qwant|aol|naver)\./i;
+
+function refQuery(ref) {
+  if (!ref) return "";
+  try {
+    const u = new URL(ref);
+    if (!ENGINE_RE.test(u.hostname)) return "";
+    const t =
+      u.searchParams.get("q") ||
+      u.searchParams.get("wd") ||
+      u.searchParams.get("p") ||
+      u.searchParams.get("text") ||
+      "";
+    return t.replace(/\s+/g, " ").trim().slice(0, 80);
+  } catch {
+    return "";
+  }
+}
+
+// A visitor can arrive with ?utm_term=... - that is the campaign's own name for
+// the keyword, not the engine's, so it is kept separately only when there is no
+// engine query.
+function pathTerm(path) {
+  try {
+    const u = new URL("https://x" + (path || ""));
+    return (u.searchParams.get("utm_term") || "").trim().slice(0, 80);
+  } catch {
+    return "";
+  }
+}
+
 /* ------------------------------------------------------------- dashboard -- */
 
 async function listEnquiries(env, { days, status, q, limit = 60, offset = 0 }) {
@@ -233,16 +270,26 @@ async function insights(env) {
     `SELECT path, COUNT(*) AS n FROM mail_clicks WHERE ts >= ?
      GROUP BY path ORDER BY n DESC LIMIT 10`
   ).bind(week).all();
+  const siteTerms = await env.DB.prepare(
+    `SELECT term, COUNT(*) AS n, COUNT(DISTINCT sid) AS s FROM searches
+     WHERE ts >= ? AND kind = 'site' GROUP BY term ORDER BY n DESC LIMIT 15`
+  ).bind(week).all();
+  const refTerms = await env.DB.prepare(
+    `SELECT term, COUNT(*) AS n, COUNT(DISTINCT sid) AS s FROM searches
+     WHERE ts >= ? AND kind = 'ref' GROUP BY term ORDER BY n DESC LIMIT 15`
+  ).bind(week).all();
   return {
     pages: pages.results || [],
     emails: emails.results || [],
     read: read.results || [],
     countries: countries.results || [],
+    siteTerms: siteTerms.results || [],
+    refTerms: refTerms.results || [],
   };
 }
 
 async function trail(env, sid) {
-  if (!sid) return { visits: [], clicks: [], mails: [] };
+  if (!sid) return { visits: [], clicks: [], mails: [], searches: [] };
   const visits = await env.DB.prepare(
     `SELECT path, referrer, ts, country, ua FROM visits WHERE sid = ? ORDER BY ts ASC LIMIT 200`
   ).bind(sid).all();
@@ -252,10 +299,14 @@ async function trail(env, sid) {
   const mails = await env.DB.prepare(
     `SELECT path, href, ts FROM mail_clicks WHERE sid = ? ORDER BY ts ASC LIMIT 50`
   ).bind(sid).all();
+  const searches = await env.DB.prepare(
+    `SELECT kind, term, ts FROM searches WHERE sid = ? ORDER BY ts ASC LIMIT 50`
+  ).bind(sid).all();
   return {
     visits: visits.results || [],
     clicks: clicks.results || [],
     mails: mails.results || [],
+    searches: searches.results || [],
   };
 }
 
@@ -295,6 +346,41 @@ export default {
         m.ua,
         m.ip_hash
       ).run();
+      // The term an engine sent them with, when the engine still passes it.
+      const came = refQuery(body.ref) || pathTerm(body.path);
+      if (came) {
+        const sid = body.sid.toLowerCase();
+        const dup = await env.DB.prepare(
+          `SELECT 1 AS ok FROM searches WHERE sid = ? AND kind = 'ref' AND term = ? LIMIT 1`
+        ).bind(sid, came).first();
+        if (!dup) {
+          await env.DB.prepare(
+            `INSERT INTO searches (sid, kind, term, path, ts, country, city, ua)
+             VALUES (?, 'ref', ?, ?, ?, ?, ?, ?)`
+          ).bind(sid, came, clean(body.path, 220), Date.now(), m.country, m.city, m.ua).run();
+        }
+      }
+      return empty(origin);
+    }
+
+    // What the visitor typed into the site's own search box.
+    if (request.method === "POST" && url.pathname === "/s") {
+      const body = await readJson(request);
+      if (!body || !sidOk(body.sid)) return empty(origin, 400);
+      const term = clean(body.term, 80).replace(/\s+/g, " ");
+      if (term.length < 2) return empty(origin, 400);
+      const m = await meta(request, env);
+      if (isBot(m.ua)) return empty(origin);
+      const sid = body.sid.toLowerCase();
+      const recent = await env.DB.prepare(
+        `SELECT 1 AS ok FROM searches WHERE sid = ? AND kind = 'site' AND term = ? AND ts > ? LIMIT 1`
+      ).bind(sid, term, Date.now() - 30 * 60000).first();
+      if (!recent) {
+        await env.DB.prepare(
+          `INSERT INTO searches (sid, kind, term, path, ts, country, city, ua)
+           VALUES (?, 'site', ?, ?, ?, ?, ?, ?)`
+        ).bind(sid, term, clean(body.path, 220), Date.now(), m.country, m.city, m.ua).run();
+      }
       return empty(origin);
     }
 
@@ -542,6 +628,7 @@ export default {
       env.DB.prepare("DELETE FROM wa_clicks WHERE ts < ?").bind(cutoff),
       env.DB.prepare("DELETE FROM form_events WHERE ts < ?").bind(cutoff),
       env.DB.prepare("DELETE FROM mail_clicks WHERE ts < ?").bind(cutoff),
+      env.DB.prepare("DELETE FROM searches WHERE ts < ?").bind(cutoff),
     ]);
   },
 };

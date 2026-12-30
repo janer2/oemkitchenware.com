@@ -110,6 +110,8 @@ td.n small{display:block;font-weight:400;color:#8b8577;font-size:11.5px}
 .step.wa .pt b{color:#2e7d43}
 .step.mail{background:#f3f7fb}
 .step.mail .pt b{color:#2c5f8a}
+.step.search{background:#fbf7ee}
+.step.search .pt b{color:#8a6d2f}
 .acts{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #f0ece2;background:#fcfbf8}
 .acts form{display:flex;gap:6px}
 .acts button{border:1px solid #d9d2c2;background:#fff;padding:6px 12px;border-radius:20px;font:inherit;
@@ -171,6 +173,20 @@ export function dashboard({ k, insights, ev = {}, list, days, status, q, page, l
       </tr>`;
     })
     .join("");
+
+  const termList = (title, items, emptyText) =>
+    `<div class="card"><h2>${esc(title)}</h2>${
+      items.length
+        ? "<ol>" +
+          items
+            .map(
+              (i) =>
+                `<li><span class="p">${esc(short(i.term, 42))}</span><span class="c">${i.n}</span></li>`
+            )
+            .join("") +
+          "</ol>"
+        : `<p class="empty">${esc(emptyText || "nothing yet")}</p>`
+    }</div>`;
 
   const sideList = (title, items, unit) =>
     `<div class="card"><h2>${esc(title)}</h2>${
@@ -266,6 +282,8 @@ export function dashboard({ k, insights, ev = {}, list, days, status, q, page, l
         ${sideList("Pages that led to WhatsApp (30d)", insights.pages)}
         ${sideList("Pages that led to Email (30d)", insights.emails || [])}
         ${sideList("Most read pages (30d)", insights.read)}
+        ${termList("Searched on the site (30d)", insights.siteTerms || [], "no site search yet")}
+        ${termList("Came in searching for (30d)", insights.refTerms || [], "only Bing, DuckDuckGo, Baidu and ?utm_term= pass the query; Google hides it - see Search Console")}
         <div class="card"><h2>Where visitors are (30d)</h2>
           ${
             insights.countries.length
@@ -308,7 +326,13 @@ export function trailPage(sid, t) {
         <span class="pt"><b>Email client opened</b><small>from ${esc(c.path)}</small></span></div>`
     )
     .join("");
-  const empty = !steps && !clicks && !mails;
+  const searches = (t.searches || [])
+    .map(
+      (s) => `<div class="step search"><span class="tm">${fmt(s.ts, false)}</span>
+        <span class="pt"><b>${s.kind === "ref" ? "Came in with" : "Searched"}</b> &ldquo;${esc(s.term)}&rdquo;</span></div>`
+    )
+    .join("");
+  const empty = !steps && !clicks && !mails && !searches;
   return (
     head("Trail " + sid) +
     bar() +
@@ -318,7 +342,7 @@ export function trailPage(sid, t) {
       <p class="sub">What this tab read and clicked, oldest first. So far no enquiry carries this ref.</p>
       <div class="card" style="max-width:760px">
         <h2>Pages, WhatsApp and email</h2>
-        ${empty ? '<p class="empty">Nothing recorded for this ref. It may have expired (90 days) or been mistyped.</p>' : steps + clicks + mails}
+        ${empty ? '<p class="empty">Nothing recorded for this ref. It may have expired (90 days) or been mistyped.</p>' : steps + searches + clicks + mails}
       </div>
     </div></body></html>`
   );
@@ -360,6 +384,13 @@ export function enquiry(row, t) {
     .map(
       (c) => `<div class="step mail"><span class="tm">${fmt(c.ts, false)}</span>
         <span class="pt"><b>Email client opened</b><small>from ${esc(c.path)}</small></span></div>`
+    )
+    .join("");
+
+  const searches = (t.searches || [])
+    .map(
+      (s) => `<div class="step search"><span class="tm">${fmt(s.ts, false)}</span>
+        <span class="pt"><b>${s.kind === "ref" ? "Came in with" : "Searched"}</b> &ldquo;${esc(s.term)}&rdquo;</span></div>`
     )
     .join("");
 
@@ -412,6 +443,7 @@ export function enquiry(row, t) {
           <div class="card">
             <h2>What they read before writing</h2>
             ${steps || '<p class="empty">No page trail - the visit was logged before this dashboard existed, or the browser blocked the beacon.</p>'}
+            ${searches}
             ${clicks}
             ${mails}
           </div>

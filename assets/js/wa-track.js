@@ -4,6 +4,7 @@
  *   POST /v    one row per page opened
  *   POST /wa   one row per click on a wa.me link
  *   POST /mail one row per click on a mailto: link
+ *   POST /s    the term typed into the site's own search box
  *   POST /inq  the enquiry itself, sent by inquiry.js and by the homepage forms
  *
  * The id that ties them together is per browser TAB (sessionStorage), not a
@@ -121,4 +122,31 @@
     },
     true
   );
+
+  // 3) Search terms. The search box asks the index on every pause, so the value
+  // is sent once typing settles rather than per keystroke; the same term again
+  // in the same tab is dropped. Only the homepage and the reader carry a box,
+  // so on every other page this binds to nothing.
+  ["searchInput", "readerSearchInput", "tocSearchInput"].forEach(function (boxId) {
+    var el = document.getElementById(boxId);
+    if (!el) return;
+    var timer = null;
+    var last = "";
+    var send = function () {
+      var v = (el.value || "").replace(/\s+/g, " ").trim();
+      if (v.length < 2 || v === last) return;
+      last = v;
+      post("/s", {
+        sid: id,
+        term: v.slice(0, 80),
+        path: location.pathname + location.search,
+        ts: Date.now()
+      });
+    };
+    el.addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(send, 1200);
+    });
+    el.addEventListener("change", send);
+  });
 })();

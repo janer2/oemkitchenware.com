@@ -29,6 +29,7 @@ then delete the file.
 | Every WhatsApp click: time, page, country, device | `wa_clicks` |
 | Every click on a mailto: link, with the mail client it opened | `mail_clicks` |
 | Quote-form funnel: seen, started typing, pressed send, sent, failed, blocked | `form_events` — one row per stage per tab, from `inquiry.js` |
+| Search terms: what a visitor searched on the site, and the query an engine sent them with | `searches` — kind `site` from the search boxes, kind `ref` parsed out of the referrer (Google no longer passes it) |
 | Which pages produce WhatsApp clicks, which are read most, which countries | grouped queries over the two logs |
 
 Crawler user-agents are dropped on the way in (`/v`, `/wa`, `/e`) and filtered out
@@ -112,6 +113,8 @@ POST /mail           {sid, path, href, ref, ts, w, lang} -> 204
 POST /e              {sid, name, path, detail, ts, w, lang}  -> 204
                      name: form_open | form_start | form_error |
                            form_submit | form_sent | form_fail
+POST /s              {sid, term, path, ts}                    -> 204
+                     the term typed into the site search box
 POST /inq            {sid, email, name, company, phone, quantity,
                       target, needed, note, subject, page, source, ref}  -> {ok, id}
 GET  /admin?days=7&status=new&q=…&p=0                   -> HTML

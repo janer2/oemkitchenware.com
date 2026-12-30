@@ -68,6 +68,26 @@ CREATE TABLE IF NOT EXISTS mail_clicks (
 CREATE INDEX IF NOT EXISTS idx_mail_sid ON mail_clicks (sid);
 CREATE INDEX IF NOT EXISTS idx_mail_ts  ON mail_clicks (ts);
 
+-- Search terms, two kinds in one table.
+--   'ref'  the term a search engine sent the visitor with (q=/wd= in the referrer,
+--          or ?utm_term= on the landing URL). Google no longer passes it.
+--   'site' what the visitor typed into the site's own search box.
+CREATE TABLE IF NOT EXISTS searches (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  sid       TEXT NOT NULL,
+  kind      TEXT NOT NULL,
+  term      TEXT NOT NULL,
+  path      TEXT,
+  ts        INTEGER NOT NULL,
+  country   TEXT,
+  city      TEXT,
+  ua        TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_searches_ts   ON searches (ts);
+CREATE INDEX IF NOT EXISTS idx_searches_sid  ON searches (sid);
+CREATE INDEX IF NOT EXISTS idx_searches_kind ON searches (kind, term);
+
 -- One row per quote-form event (seen, started, rejected, submitted, sent, failed).
 -- The pageview table cannot tell "nobody reached the form" from "the form failed".
 CREATE TABLE IF NOT EXISTS form_events (
