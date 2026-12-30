@@ -272,6 +272,7 @@ Run them in this order, after step 6 above:
     python tools/tag_whatsapp.py       # (via oemkitchenware.com/<path>) in every wa.me text
     python tools/inject_okki.py        # okki (Xiaoman) tracking block, before </body>
     python tools/inject_footer.py      # one three-column footer on every page
+    python tools/retitle.py            # hand-written titles/descriptions for pages GSC shows
     python tools/stamp_sitemap.py      # <lastmod> on every sitemap entry
 
 - **`tag_whatsapp.py`** — WhatsApp reports nothing about where a chat started,
@@ -289,6 +290,11 @@ Run them in this order, after step 6 above:
   one-liner, the homepage had a second), so this pass is the only place the
   footer markup lives and a rebuild cannot bring the old ones back. The style
   travels inside the block, so no page template needs to be edited.
+- **`retitle.py`** — a short table of path -> (title, description) for the pages
+  that already get impressions in Search Console but no clicks. The generators
+  give every catalogue page the same formula, which is right for pages nobody
+  sees; these are written for the query each one shows up for. `--check` prints
+  the lengths and refuses anything over 65 / 160.
 - **`stamp_sitemap.py`** — dates each URL from the **last git commit that
   touched its file**, not from mtime, because the generators rewrite every page
   on each run and a lastmod that always says "today" teaches Google to ignore
